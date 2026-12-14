@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Murmur">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon-192.png">
+<title>Murmur</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#131119);--ink:light-dark(#17151f,#f2effa);--soft:light-dark(#6b6678,#a7a1b6);
+--line:light-dark(#ebe8f0,#2a2635);--card:light-dark(#f7f5fb,#1c1924);--rail:light-dark(#17151f,#0b0a10);
+--band:light-dark(#ff5b37,#d9472a);--lilac:light-dark(#c9bcff,#5c4fa0);--lilacbg:light-dark(#efeaff,#241f38);
+--hi:#ff5b37;--ok:light-dark(#2d7d5a,#6fd3a4);--rw:56px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;padding:0 0 150px var(--rw)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--lilac);outline-offset:2px}
+
+nav{position:fixed;left:0;top:0;bottom:0;width:var(--rw);background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:6}
+nav .logo{width:36px;height:36px;border-radius:12px;background:var(--band);color:#fff;display:grid;place-items:center;font:400 20px/1 "Young Serif",Georgia,serif;margin-bottom:10px}
+nav a{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;opacity:.6;position:relative;transition:background .15s,opacity .15s}
+nav a:hover{opacity:.9;background:rgb(255 255 255/.08)}
+nav a svg{width:22px;height:22px}
+nav a[aria-current=page]{opacity:1;background:var(--band)}
+nav a[aria-current=page]::before{content:"";position:absolute;left:-6px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--band)}
+nav .dot{position:absolute;top:6px;right:6px;min-width:16px;height:16px;border-radius:8px;background:#fff;color:var(--band);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px;line-height:1}
+nav a .tip{position:absolute;left:52px;background:var(--rail);color:#fff;font-size:13px;padding:4px 8px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+nav a:hover .tip,nav a:focus-visible .tip{opacity:1}
+
+header{background:var(--band);color:#fff;padding:18px 16px 16px}
+.wrap{max-width:780px;margin:0 auto}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+h1{font:400 36px/1.05 "Young Serif",Georgia,serif;margin:0}
+.date{opacity:.92;font-weight:500}
+.stats{display:flex;gap:10px 22px;margin:12px 0 0;flex-wrap:wrap}
+.stats b{font:400 28px/1 "Young Serif",Georgia,serif;display:block}
+.stats span{font-size:13px;opacity:.92}
+main{padding:16px}
+h2{font:400 23px/1.15 "Young Serif",Georgia,serif;margin:24px 0 8px}
+section>h2:first-child,section>.first{margin-top:4px}
+h3{font-size:15px;margin:14px 0 4px;color:var(--soft);font-weight:600}
+.sub{color:var(--soft);font-size:14px;margin:0 0 10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.add{display:flex;gap:8px;margin-bottom:6px}
+.add input{flex:1}
+input[type=text],input[type=date],input[type=search],textarea,select{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:11px 14px;font-size:16px;min-height:46px}
+textarea{width:100%;resize:vertical;line-height:1.6}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:46px;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.hot{background:var(--band);color:#fff}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px;border-radius:11px}
+.btn:disabled{opacity:.5;cursor:default}
+.icon{width:46px;height:46px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none;padding:0;cursor:pointer}
+.icon svg{width:22px;height:22px}
+.icon.rec{background:var(--band);border-color:var(--band);color:#fff}
+ul.list{list-style:none;margin:0;padding:0}
+.todo{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.chk{width:28px;height:28px;border-radius:50%;border:2px solid var(--soft);background:none;flex:none;margin-top:2px;display:grid;place-items:center;padding:0;color:#fff}
+.done>.chk,.chk.on{background:var(--ok);border-color:var(--ok)}
+.routine .chk{border-radius:9px}
+.todo .body{flex:1}
+.todo .t{outline:none;border-radius:6px;padding:1px 3px;margin:-1px -3px;overflow-wrap:anywhere}
+.todo .t:focus{background:var(--card)}
+.todo.done .t{text-decoration:line-through;color:var(--soft)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;font-size:13px;align-items:center}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;color:var(--soft);text-decoration:none;font-size:13px;line-height:1.6}
+button.chip{cursor:pointer}
+.chip.late{color:#fff;background:var(--hi);border-color:var(--hi)}
+.chip.high{color:var(--hi);border-color:var(--hi);font-weight:600}
+.chip.mail{background:var(--lilacbg);border-color:var(--lilac);color:var(--ink)}
+input.chip.dp{min-height:0;padding:1px 8px;width:auto;font-size:13px;border-radius:99px}
+.star{background:none;border:0;width:40px;height:40px;flex:none;border-radius:12px;color:var(--soft);display:grid;place-items:center;padding:0}
+.star svg{width:20px;height:20px}
+.star.on{color:var(--band)}
+.star.on svg{fill:currentColor}
+.del{background:none;border:0;color:var(--soft);width:40px;height:40px;flex:none;border-radius:12px}
+.empty{color:var(--soft);padding:10px 0;margin:0}
+details summary{cursor:pointer;color:var(--soft);padding:10px 0;min-height:44px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0}
+.card.plan{background:var(--lilacbg);border-color:var(--lilac)}
+.ev{display:flex;gap:10px;padding:6px 0;align-items:baseline}
+.ev .tm{font-weight:700;font-size:14px;min-width:64px;color:var(--band)}
+.moods{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.mood{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:600}
+.mood[aria-pressed=true]{background:var(--lilac);border-color:var(--lilac);color:var(--ink)}
+.prompt{background:var(--card);border-left:4px solid var(--band);border-radius:0 14px 14px 0;padding:10px 14px;margin:8px 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.prompt q{font:400 18px/1.35 "Young Serif",Georgia,serif;quotes:none}
+.entry{padding:14px 0;border-bottom:1px solid var(--line)}
+.entry h3{margin:0 0 4px}
+.entry p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.refl{margin-top:8px;font-size:15px;background:var(--lilacbg);border-radius:12px;padding:10px 12px}
+.refl b{display:block;margin-top:6px}
+.saved{font-size:13px;color:var(--soft)}
+.sugg .t{font-weight:600;font-size:17px}
+.sugg .why{color:var(--soft);font-size:14px;margin:4px 0 10px}
+.note{background:var(--lilacbg);border-radius:14px;padding:12px 14px;margin:10px 0;font-size:15px}
+.note.err{background:light-dark(#ffe8e2,#3a1d17)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin-top:10px}
+.day{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;min-height:90px}
+.day.now{border-color:var(--band);box-shadow:inset 0 3px 0 var(--band)}
+.day h4{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between}
+.day h4 span{color:var(--soft);font-weight:500}
+.mini{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:15px}
+.mini .chk{width:22px;height:22px;margin-top:1px}
+.mini.done span{text-decoration:line-through;color:var(--soft)}
+.mini.evt{color:var(--soft);font-size:14px}
+.mini.evt b{color:var(--band);font-weight:700;margin-right:4px}
+.dchips{display:flex;gap:4px;flex-wrap:wrap}
+.dchip{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:13px;padding:0}
+.dchip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.big{font:400 44px/1 "Young Serif",Georgia,serif;color:var(--band)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border-radius:16px;padding:14px}
+.kpi span{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:140px;margin-top:10px}
+.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:13px;color:var(--soft)}
+.bars i{display:block;width:100%;max-width:44px;background:var(--band);border-radius:8px 8px 3px 3px;min-height:3px}
+.bars b{color:var(--ink);font-size:13px}
+.moodline{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:8px}
+.moodline i{height:34px;border-radius:8px;background:var(--line)}
+.mbar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.mbar i{display:block;height:100%;background:var(--ok);border-radius:6px}
+.bar{position:fixed;left:var(--rw);right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar form{display:flex;gap:8px;align-items:center}
+.bar input{flex:1}
+.bigmic{width:56px;height:56px;border-radius:50%;border:0;background:var(--band);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgb(255 91 55/.35)}
+.bigmic svg{width:27px;height:27px}
+.bigmic.rec{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgb(255 91 55/.2)}}
+.live{font-size:14px;color:var(--soft);margin-bottom:6px}
+.live:empty{display:none}
+.focus{position:fixed;left:calc(var(--rw) + 12px);right:12px;bottom:96px;max-width:560px;margin:0 auto;background:var(--rail);color:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:center;z-index:8;box-shadow:0 8px 30px rgb(0 0 0/.3)}
+.focus .clock{font:400 30px/1 "Young Serif",Georgia,serif;color:#ffb3a1}
+.focus .ft{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.focus button{background:none;border:1.5px solid rgb(255 255 255/.5);color:#fff;border-radius:10px;min-height:40px;padding:4px 10px;font-weight:600;font-size:14px}
+.toast{position:fixed;left:calc(50% + var(--rw)/2);transform:translateX(-50%);bottom:100px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;width:max-content;max-width:min(calc(100vw - var(--rw) - 24px),560px);z-index:9;box-shadow:0 8px 30px rgb(0 0 0/.25)}
+.toast button{background:none;border:1.5px solid currentColor;color:inherit;border-radius:10px;padding:6px 12px;min-height:40px;font-weight:600;flex:none}
+.focusing .toast{bottom:176px}
+.person{border-bottom:1px solid var(--line)}
+.person summary{display:flex;gap:12px;align-items:center;padding:10px 0;color:var(--ink);list-style:none}
+.person summary::-webkit-details-marker{display:none}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none;font-size:15px}
+.person .pb{padding:0 0 14px 52px}
+.person .pb label{display:block;font-size:13px;color:var(--soft);margin-top:8px}
+.person .pb input,.person .pb select,.person .pb textarea{width:100%;margin-top:3px}
+.wait{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.wait .body{flex:1}
+.src{font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;background:var(--lilacbg)}
+.hint{font-size:13px;color:var(--soft);margin-top:6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.bigmic.rec{animation:none;outline:4px solid var(--lilac)}}
+@media(max-width:520px){:root{--rw:52px}h1{font-size:30px}main,header{padding-inline:12px}.bar{padding-inline:10px}.stats b{font-size:24px}}
+
+/* ===== Apple-style theme (overrides) ===== */
+:root{--bg:light-dark(#f2f2f7,#000000);--ink:light-dark(#000000,#ffffff);--soft:light-dark(#6e6e73,#98989d);
+--line:light-dark(#d1d1d6,#38383a);--card:light-dark(#ffffff,#1c1c1e);--fill:light-dark(rgb(120 120 128/.12),rgb(120 120 128/.24));
+--rail:light-dark(rgb(246 246 248/.82),rgb(28 28 30/.82));--band:#ff5b37;--tint:light-dark(#f2462a,#ff6a4a);
+--lilac:light-dark(#d9d0ff,#3a3360);--lilacbg:light-dark(#f1eeff,#1f1a33);--ok:#34c759;--hi:#ff3b30;
+--rw:64px;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left)}
+body{font:17px/1.42 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",system-ui,sans-serif;letter-spacing:-.01em;padding-left:calc(var(--rw) + var(--sal));-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+h1,h2,.big,.stats b,.focus .clock,.prompt q,nav .logo,.appicon{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif!important;letter-spacing:-.02em}
+h1{font-size:34px;font-weight:700;line-height:1.1}
+h2{font-size:22px;font-weight:700;margin:26px 0 8px}
+h3{color:var(--soft);font-weight:600;font-size:13px;text-transform:none}
+nav{width:var(--rw);left:0;padding:calc(14px + var(--sat)) 0 calc(14px + var(--sab)) var(--sal);box-sizing:content-box;background:var(--rail);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-right:.5px solid var(--line)}
+nav .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(160deg,#ff7a4d,#f2462a);font-weight:700;font-size:21px;box-shadow:0 1px 3px rgb(0 0 0/.15)}
+nav a{color:var(--soft);opacity:1;width:46px;height:46px;border-radius:12px}
+nav a:hover{background:var(--fill);opacity:1}
+nav a[aria-current=page]{background:var(--fill);color:var(--tint)}
+nav a[aria-current=page]::before{display:none}
+nav a svg{width:23px;height:23px}
+nav .gear{margin-top:auto}
+nav .dot{background:var(--hi);color:#fff;top:4px;right:4px}
+nav a .tip{background:#1c1c1e;left:56px}
+header{background:transparent;color:var(--ink);padding:calc(14px + var(--sat)) 20px 4px}
+.date{color:var(--soft);font-size:15px;opacity:1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats>div{background:var(--card);border-radius:12px;padding:10px 12px}
+.stats b{font-size:26px;font-weight:700;color:var(--tint)}
+.stats span{color:var(--soft);opacity:1;font-size:13px;font-weight:500}
+main{padding:8px 20px 20px}
+input[type=text],input[type=date],input[type=search],textarea,select{background:var(--card);border:0;border-radius:10px;box-shadow:inset 0 0 0 .5px var(--line);font-size:17px}
+input[type=search]{background:var(--fill);box-shadow:none}
+.btn{background:var(--tint);color:#fff;border-radius:12px;font-weight:600;letter-spacing:-.01em}
+.btn.alt{background:var(--fill);color:var(--tint);border:0}
+.btn.hot{background:var(--tint)}
+.icon{background:var(--fill);border:0;border-radius:10px;color:var(--tint)}
+.chip{background:var(--fill);border:0;color:var(--soft);font-weight:500}
+.chip.mail{background:var(--lilacbg);color:var(--ink)}
+.chip.high{background:transparent;box-shadow:inset 0 0 0 1px var(--hi);color:var(--hi)}
+.chip.late{background:var(--hi);color:#fff}
+ul.list{background:var(--card);border-radius:12px;padding:0 14px}
+ul.list:empty{display:none}
+.todo{border-bottom:.5px solid var(--line)}
+ul.list>.todo:last-child{border-bottom:0}
+.chk{border:1.5px solid light-dark(#c7c7cc,#545458);width:26px;height:26px}
+.done>.chk,.chk.on{background:var(--tint);border-color:var(--tint)}
+.card{background:var(--card);border:0;border-radius:12px}
+.card.plan{background:var(--lilacbg)}
+.day{background:var(--card);border:0;border-radius:12px}
+.day.now{box-shadow:inset 0 0 0 2px var(--tint)}
+.kpi{background:var(--card);border-radius:12px}
+.big{color:var(--tint);font-weight:700;font-size:40px}
+.note{border-radius:12px}
+.mood{background:var(--card);border:0;box-shadow:inset 0 0 0 .5px var(--line)}
+.mood[aria-pressed=true]{background:var(--tint);color:#fff;box-shadow:none}
+.dchip{border:0;background:var(--fill)}
+.dchip[aria-pressed=true]{background:var(--tint);color:#fff}
+.prompt{background:var(--card);border-left:0;border-radius:12px}
+.prompt q{font-weight:600;font-size:18px}
+.bar{left:calc(var(--rw) + var(--sal));background:var(--rail);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line);padding-bottom:calc(10px + var(--sab))}
+.bar input{background:var(--fill);box-shadow:none;border-radius:22px}
+.bigmic{background:var(--tint);width:50px;height:50px;box-shadow:none}
+.focus{background:#1c1c1e;border-radius:16px;left:calc(var(--rw) + var(--sal) + 12px)}
+.focus .clock{font-weight:600;font-variant-numeric:tabular-nums}
+.toast{background:light-dark(rgb(30 30 30/.92),rgb(235 235 240/.95));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-radius:14px;left:calc(50% + (var(--rw) + var(--sal))/2)}
+.person summary{color:var(--ink)}
+.person,.wait{border-bottom:.5px solid var(--line)}
+.bars i{background:var(--tint)}
+.mbar i{background:var(--ok)}
+.av{font-weight:600}
+/* sports */
+.team{padding:14px 16px}
+.th{display:flex;gap:12px;align-items:center}
+.tlogo{width:44px;height:44px;object-fit:contain;flex:none}
+.tlogo.ph,.olog.ph{background:var(--fill);border-radius:50%;display:inline-block}
+.olog{width:22px;height:22px;object-fit:contain;flex:none}
+.pos{font:700 30px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui;color:var(--tint);min-width:40px;text-align:right}
+.form{display:flex;gap:6px;margin:12px 0 8px}
+.fd{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#8e8e93}
+.fd.W{background:#34c759}.fd.L{background:#ff3b30}
+.gm{display:flex;gap:8px;align-items:center;padding:5px 0;flex-wrap:wrap}
+.gm .lbl{width:40px;color:var(--soft);font-size:13px;font-weight:600}
+.gm .gt{flex:1;min-width:140px}
+.res{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:#8e8e93}
+.res.W{background:#34c759}.res.L{background:#ff3b30}
+.team details summary{color:var(--tint);font-weight:600;padding:10px 0 4px}
+.team h4{margin:12px 0 4px;font-size:13px;color:var(--soft)}
+.ldrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px}
+.ldr{margin:0;padding-left:20px}
+.ldr li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.ldr b{font-weight:600;white-space:nowrap}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.tbl th,.tbl td{padding:6px 4px;text-align:right;border-bottom:.5px solid var(--line)}
+.tbl th{color:var(--soft);font-weight:600;font-size:12px}
+.tbl .tn{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.tbl th:first-child,.tbl td:first-child{text-align:left;width:26px;color:var(--soft)}
+.tbl tr.me td{font-weight:700;color:var(--tint)}
+/* sign-in */
+#signin{position:fixed;inset:0;background:var(--bg);z-index:20;display:grid;place-items:center;padding:24px}
+.sibox{max-width:340px;width:100%;text-align:center}
+.appicon{width:84px;height:84px;border-radius:20px;margin:0 auto 18px;background:linear-gradient(160deg,#ff7a4d,#f2462a);color:#fff;display:grid;place-items:center;font-size:46px;font-weight:700;box-shadow:0 6px 20px rgb(242 70 42/.3)}
+.sibox p{color:var(--soft)}
+header{padding-inline:0}header .wrap{padding-inline:20px}
+@media(max-width:520px){header .wrap{padding-inline:14px}:root{--rw:54px}nav a{width:42px;height:42px}header{padding-inline:14px}main{padding-inline:14px}.stats{gap:6px}.stats>div{padding:8px}.stats b{font-size:22px}.stats span{font-size:12px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<nav aria-label="Sections">
+  <div class="logo" aria-hidden="true">m</div>
+  <a href="#today" data-v="today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tip">Today</span></a>
+  <a href="#week" data-v="week" aria-label="Week and routines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tip">Week &amp; routines</span></a>
+  <a href="#journal" data-v="journal" aria-label="Journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/></svg><span class="tip">Journal</span></a>
+  <a href="#inbox" data-v="inbox" aria-label="Email to-dos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="dot" id="nSugg" hidden>0</span><span class="tip">Email to-dos</span></a>
+  <a href="#people" data-v="people" aria-label="Relationships"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/></svg><span class="dot" id="nWait" hidden>0</span><span class="tip">Relationships</span></a>
+  <a href="#sports" data-v="sports" aria-label="Sports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7l4.3 3.1-1.6 5H9.3l-1.6-5z"/><path d="M12 3v4M21 10.5l-4.7-.4M17.6 19.4l-2.9-4.3M6.4 19.4l2.9-4.3M3 10.5l4.7-.4"/></svg><span class="tip">Sports</span></a>
+  <a href="#insights" data-v="insights" aria-label="Insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tip">Insights</span></a>
+  <a href="#settings" data-v="settings" aria-label="Settings" class="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tip">Settings</span></a>
+</nav>
+
+<header><div class="wrap">
+  <div class="top"><h1 id="hTitle">Today</h1><div class="date" id="today"></div></div>
+  <div class="stats">
+    <div><b id="sDue">0</b><span>due today</span></div>
+    <div><b id="sOpen">0</b><span>open</span></div>
+    <div><b id="sRout">0/0</b><span>routines</span></div>
+    <div><b id="sStreak">0</b><span>journal streak</span></div>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div id="banner"></div>
+
+  <section id="v-today">
+    <form class="add" id="addForm">
+      <input type="text" id="addText" placeholder="Add a to-do" autocomplete="off" aria-label="New to-do">
+      <button class="icon" type="button" data-dict="addText" aria-label="Dictate to-do"></button>
+      <label class="icon" id="photoBtn" title="Photo of a paper list" aria-label="Turn a photo of a list into to-dos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="photoIn" accept="image/*" hidden></label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <div id="photoOut"></div>
+    <div class="row" style="margin-top:8px"><button class="btn alt sm" type="button" id="planBtn">Plan my day</button><span class="hint" style="margin:0">Picks your top 3 and gives you a short game plan.</span></div>
+    <div id="planOut"></div>
+    <div id="top3"></div>
+    <div id="calToday"></div>
+    <div id="routToday"></div>
+    <div id="groups"></div>
+    <details><summary id="doneSum">Done</summary><ul class="list" id="doneList"></ul></details>
+  </section>
+
+  <section id="v-week" hidden>
+    <div class="weeknav first"><button class="btn alt sm" id="wPrev" type="button" aria-label="Previous week">‹ Prev</button><h2 id="wTitle" style="margin:0;text-align:center"></h2><button class="btn alt sm" id="wNext" type="button" aria-label="Next week">Next ›</button></div>
+    <div id="calWeekMsg"></div>
+    <div class="days" id="days"></div>
+    <h2>Routines</h2>
+    <p class="sub">Things you repeat. They show up on the right days, and you can skip a day or pause one while you're away.</p>
+    <form class="card" id="rForm">
+      <div class="add"><input type="text" id="rText" placeholder="New routine, e.g. Gym" autocomplete="off" aria-label="Routine name"><button class="icon" type="button" data-dict="rText" aria-label="Dictate routine"></button></div>
+      <div class="row" style="justify-content:space-between"><div class="dchips" id="rDays"></div><button class="btn" type="submit">Add routine</button></div>
+    </form>
+    <ul class="list" id="rList"></ul>
+  </section>
+
+  <section id="v-journal" hidden>
+    <h2 id="jTitle" class="first">Today</h2>
+    <div class="prompt"><q id="jPrompt"></q><span class="row"><button class="btn alt sm" type="button" id="jUse">Use prompt</button><button class="btn alt sm" type="button" id="jNew" aria-label="Another prompt">Another</button></span></div>
+    <div class="moods" id="moods"></div>
+    <textarea id="jText" rows="8" placeholder="How was today? Tap the mic to talk instead of typing."></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:8px">
+      <div class="row">
+        <button class="icon" type="button" data-dict="jText" aria-label="Dictate into journal"></button>
+        <button class="btn alt sm" type="button" id="jRefl">Reflect with me</button>
+        <button class="btn alt sm" type="button" id="jTodos">Find to-dos</button>
+      </div>
+      <span class="saved" id="jSaved"></span>
+    </div>
+    <div id="jOut"></div>
+    <div id="onThisDay"></div>
+    <h2>Past entries</h2>
+    <input type="search" id="jSearch" placeholder="Search your journal" aria-label="Search journal" style="width:100%">
+    <div id="entries"></div>
+  </section>
+
+  <section id="v-inbox" hidden>
+    <h2 class="first">Smart to-dos from Gmail</h2>
+    <p class="sub">Murmur reads your recent Gmail, skips promotions and social mail, and suggests the things you actually need to do. Nothing is added until you say so.</p>
+    <div class="row">
+      <button class="btn hot" id="scanBtn" type="button">Scan inbox</button>
+      <select id="scanDays" aria-label="How far back">
+        <option value="1">Last day</option><option value="3" selected>Last 3 days</option><option value="7">Last week</option><option value="14">Last 2 weeks</option>
+      </select>
+      <label class="row" style="gap:6px;min-height:44px"><input type="checkbox" id="autoScan"> Scan when I open the app</label>
+    </div>
+    <div class="saved" id="lastScan" style="margin-top:6px"></div>
+    <div id="scanMsg"></div>
+    <div class="row" id="allRow" style="margin-top:10px" hidden>
+      <button class="btn" id="addAll" type="button">Add all</button>
+      <button class="btn alt" id="clearAll" type="button">Dismiss all</button>
+    </div>
+    <div id="suggs"></div>
+  </section>
+
+  <section id="v-people" hidden>
+    <div class="row first">
+      <button class="btn alt sm" type="button" id="pBday">Import birthdays from Calendar</button>
+      <button class="btn alt sm" type="button" id="pMail">Find emails I owe a reply</button>
+      <label class="btn alt sm" style="display:inline-flex;align-items:center;cursor:pointer">Import WhatsApp chat<input type="file" id="pWa" accept=".txt,.zip,text/plain,application/zip" hidden></label>
+    </div>
+    <p class="hint">WhatsApp: open a chat, tap the name, then Export chat (without media), and pick the file here.</p>
+    <div id="pMsg"></div>
+    <div id="pToday"></div>
+    <div id="pWaiting"></div>
+    <div id="pBdays"></div>
+    <div id="pCatch"></div>
+    <h2>People</h2>
+    <form class="add" id="pForm"><input type="text" id="pName" placeholder="Add a person" autocomplete="off" aria-label="New person's name"><button class="btn" type="submit">Add</button></form>
+    <input type="search" id="pSearch" placeholder="Search people" aria-label="Search people" style="width:100%;margin-top:6px">
+    <div id="pList"></div>
+  </section>
+
+  <section id="v-sports" hidden>
+    <div class="row first" style="justify-content:space-between"><span class="saved" id="spMeta"></span><button class="btn alt sm" type="button" id="spRefresh">Refresh</button></div>
+    <div id="spErr"></div>
+    <div id="spTeams"></div>
+    <p class="hint">Scores, tables and fixtures come from ESPN's public data. Top scorers are looked up once a day.</p>
+  </section>
+
+  <section id="v-settings" hidden>
+    <div class="card"><h3 style="margin-top:0">Account</h3><div id="stWho"></div><div class="row" style="margin-top:10px"><a class="btn alt sm" href="/api/auth/logout" style="display:inline-flex;align-items:center;text-decoration:none">Sign out</a></div></div>
+    <div class="card" id="stInstall"><h3 style="margin-top:0">Add to your Home Screen</h3><p id="stInstallTxt" style="margin:0"></p></div>
+    <div class="card"><h3 style="margin-top:0">Morning notification</h3><p style="margin:0 0 10px">A summary of your day every morning: to-dos due, events, routines and birthdays.</p><div class="saved" id="stPushState"></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="stPush">Turn on</button><button class="btn alt sm" type="button" id="stTest">Send a test</button></div></div>
+    <div id="stMsg"></div>
+  </section>
+
+  <section id="v-insights" hidden>
+    <h2 class="first" id="iHead">This month</h2>
+    <div class="kpis" id="kpis"></div>
+    <h2>To-dos done, last 7 days</h2>
+    <div class="bars" id="bars"></div>
+    <h2>Routines this week</h2>
+    <div id="rStats"></div>
+    <h2>Mood, last 14 days</h2>
+    <div class="moodline" id="moodline"></div>
+    <div class="row hint" id="moodKey"></div>
+  </section>
+</main>
+
+<div class="focus" id="focus" hidden><span class="clock" id="fClock">25:00</span><span class="ft" id="fText"></span><button id="fPause" type="button">Pause</button><button id="fStop" type="button">Stop</button></div>
+
+<div class="bar"><div class="wrap">
+  <div class="live" id="live" aria-live="polite"></div>
+  <form id="cmdForm">
+    <input type="text" id="cmd" autocomplete="off" aria-label="Tell Murmur what to do" placeholder="Say or type: &quot;gym every Mon and Thu&quot;, &quot;done with dentist&quot;">
+    <button class="bigmic" id="bigMic" type="button" aria-label="Speak a command"></button>
+  </form>
+</div></div>
+
+<div id="signin" hidden><div class="sibox"><div class="appicon">m</div><h1>Murmur</h1><p>Your journal, to-dos, people and teams in one place.</p><a class="btn" href="/api/auth/login" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:100%">Sign in with Google</a><p class="saved" id="siErr"></p></div></div>
+
+<div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
+
+<script>
+{
+const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+const TICK='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>';
+const STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const MOODS=['Great','Good','Okay','Low','Rough'];
+const MOODC={Great:'#2d9d6a',Good:'#7cc49a',Okay:'#c9bcff',Low:'#ffa58f',Rough:'#ff5b37'};
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const PROMPTS=["What made you smile today?","What's taking up most of your head space right now?","What did you get done today that you're proud of?","What would make tomorrow great?","Who did you enjoy spending time with recently, and why?","What's one thing you'd do differently today?","What are you looking forward to this week?","What drained your energy today, and what gave you energy?","Describe today in three words, then explain them.","What's something you've been putting off, and what's the first small step?","What are three things you're grateful for right now?","What did you learn today?","How did you look after yourself today?","What's a worry you can let go of tonight?","What would you tell yourself from a year ago?","What's one conversation you need to have soon?","Where did you feel most like yourself today?","What surprised you today?","What does a good weekend look like for you right now?","What habit is helping you, and which one isn't?","What's a small win from today that's easy to miss?","If today had a title, what would it be?","What's something you want more of in your life?","What's been on repeat in your thoughts lately?","What do you need to hear right now?","What did your body tell you today?","What's a goal you want to move forward this month?","What made today different from yesterday?","Who could you thank this week?","What are you holding onto that you could put down?"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const todayStr=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dow=s=>parseYmd(s).getDay();
+const nice=s=>{if(!s)return'';const t=todayStr();if(s===t)return'Today';if(s===addDays(t,1))return'Tomorrow';if(s===addDays(t,-1))return'Yesterday';return parseYmd(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;
+const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:null;
+const weekday=()=>new Date().toLocaleDateString('en-GB',{weekday:'long'});
+const mondayOf=s=>{const d=dow(s);return addDays(s,d===0?-6:1-d)};
+const validDays=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort():[];
+
+/* ---------- state ---------- */
+const KINDS=['todos','journal','routines','people'];
+const S={todos:new Map(),journal:new Map(),routines:new Map(),people:new Map(),meta:{suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''},ready:false};
+let base=null,LS=null;try{LS=window.localStorage;LS.getItem('x')}catch(e){LS=null}
+const lsSave=()=>{if(base||!LS)return;try{LS.setItem('murmur',JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],meta:S.meta}))}catch(e){}};
+const lsLoad=()=>{if(!LS)return;try{const o=JSON.parse(LS.getItem('murmur')||'null');if(!o)return;for(const k of KINDS)o[k]?.forEach(x=>S[k].set(x.id,x));Object.assign(S.meta,o.meta||{})}catch(e){}};
+const writing=new Map();
+let cacheT=0;const queueCache=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>cacheSave(),400)};
+function put(kind,obj){S[kind].set(obj.id,obj);render();queueCache();
+  if(!base){lsSave();return Promise.resolve()}
+  const key=kind+'/'+obj.id;const prev=writing.get(key)||Promise.resolve();
+  const p=prev.then(()=>base.collection(kind).doc(obj.id).set(JSON.parse(JSON.stringify(obj)))).catch(e=>showErr(e?.code==='quota_exceeded'?'Storage is full. Delete some old items to save new ones.':'Could not save ('+(e?.code||'error')+'). Your change is on screen but may not be kept.'));
+  writing.set(key,p);return p}
+async function del(kind,id){S[kind].delete(id);render();queueCache();
+  if(!base){lsSave();return}
+  try{await base.collection(kind).doc(id).delete()}catch(e){showErr('Could not delete ('+(e?.code||'error')+').')}}
+let metaP=Promise.resolve();
+function saveMeta(){if(!base){lsSave();return}queueCache();
+  const m=JSON.parse(JSON.stringify(S.meta));
+  metaP=metaP.then(()=>base.set(m)).catch(e=>showErr('Could not save settings ('+(e?.code||'error')+').'))}
+
+/* ---------- calendar ---------- */
+let cal={byDay:new Map(),state:'off',msg:''};
+const evTime=e=>e.start?.dateTime?new Date(e.start.dateTime).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'All day';
+async function loadCal(fromClick){
+  if(!mcp){cal.state='off';return}
+  cal.state='loading';render();
+  const from=mondayOf(todayStr());
+  try{
+    const r=await mcp.callTool('Google Calendar','list_events',{startTime:from+'T00:00:00',endTime:addDays(from,21)+'T00:00:00',orderBy:'startTime',pageSize:120},{cache:{staleTime:300000,gcTime:3600000}});
+    const evs=(r?.payload?.events)||[];const m=new Map();const push=(d,it)=>{if(!m.has(d))m.set(d,[]);m.get(d).push(it)};
+    for(const e of evs){if(!e||e.status==='cancelled')continue;
+      const item={title:String(e.summary||'(No title)').slice(0,140),time:evTime(e),sort:e.start?.dateTime||'',where:String(e.location||'').slice(0,80),url:safeUrl(e.htmlLink)};
+      if(e.start?.date){let d=validDate(e.start.date);const end=validDate(e.end?.date)||(d&&addDays(d,1));let n=0;while(d&&d<end&&n<31){push(d,item);d=addDays(d,1);n++}}
+      else if(e.start?.dateTime)push(ymd(new Date(e.start.dateTime)),item)}
+    for(const l of m.values())l.sort((a,b)=>(a.sort||'').localeCompare(b.sort||''));
+    cal={byDay:m,state:'on',msg:''};
+    if(!S.meta.calOn){S.meta.calOn=true;saveMeta()}
+  }catch(e){cal={byDay:cal.byDay,state:'error',msg:mcpErr(e,'Google Calendar')};
+    if(['needs_reauth','server_not_connected','not_in_manifest','approval_required','blocked_by_policy'].includes(e?.code)&&S.meta.calOn&&!fromClick){S.meta.calOn=false;saveMeta()}}
+  render()}
+function calBlock(day,compact){
+  const l=cal.byDay.get(day)||[];
+  if(compact)return l.map(e=>`<div class="mini evt"><span><b>${esc(e.time)}</b>${esc(e.title)}</span></div>`).join('');
+  return l.map(e=>`<div class="ev"><span class="tm">${esc(e.time)}</span><span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`:esc(e.title)}${e.where?` <span class="saved">· ${esc(e.where)}</span>`:''}</span></div>`).join('')}
+
+/* ---------- routines ---------- */
+const routinesOn=day=>[...S.routines.values()].filter(r=>!r.paused&&validDays(r.days).includes(dow(day))&&!(r.skip||[]).includes(day)&&(!r.created||ymd(new Date(r.created))<=day));
+const rDone=(r,day)=>(r.done||[]).includes(day);
+function toggleRoutine(id,day){const r=S.routines.get(id);if(!r)return null;const prev={...r};const d=new Set(r.done||[]);d.has(day)?d.delete(day):d.add(day);put('routines',{...r,done:[...d].sort().slice(-400)});return{kind:'routines',prev}}
+const daysLabel=a=>{a=validDays(a);if(a.length===7)return'Every day';if(a.join()==='1,2,3,4,5')return'Weekdays';if(a.join()==='0,6')return'Weekends';return a.map(i=>DN[i]).join(', ')};
+
+/* ---------- rendering ---------- */
+function todoRow(t){
+  const today=todayStr();const late=!t.done&&t.due&&t.due<today;const chips=[];
+  if(t.due)chips.push(`<span class="chip${late?' late':''}">${esc(nice(t.due))}</span>`);
+  if(t.priority==='high')chips.push('<span class="chip high">Important</span>');
+  if(t.source==='email'){const u=safeUrl(t.url);chips.push(u?`<a class="chip mail" href="${esc(u)}" target="_blank" rel="noopener">Email: ${esc(t.from||'open')}</a>`:`<span class="chip mail">Email${t.from?': '+esc(t.from):''}</span>`)}
+  if(t.source==='journal')chips.push('<span class="chip">From journal</span>');
+  if(t.source==='photo')chips.push('<span class="chip">From photo</span>');
+  if(t.person&&S.people.get(t.person))chips.push(`<a class="chip mail" href="#people">${esc(S.people.get(t.person).name)}</a>`);
+  const top=t.focusDay===today&&!t.done;
+  return `<li class="todo${t.done?' done':''}" data-id="${esc(t.id)}">
+    <button class="chk" data-act="toggle" aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?TICK:''}</button>
+    <div class="body"><div class="t" contenteditable="true" spellcheck="true" data-act="edit">${esc(t.text)}</div>
+    <div class="meta">${chips.join('')}<input type="date" class="chip dp" data-act="due" value="${esc(t.due||'')}" aria-label="${t.due?'Change date':'Add date'}">
+    <button class="chip" data-act="prio" type="button">${t.priority==='high'?'Not important':'Important'}</button>${t.done?'':'<button class="chip" data-act="focus" type="button">Focus 25 min</button>'}</div></div>
+    ${t.done?'':`<button class="star${top?' on':''}" data-act="top" aria-label="${top?'Remove from top 3':'Add to top 3'}" title="Top 3 today">${STAR}</button>`}
+    <button class="del" data-act="del" aria-label="Delete">✕</button></li>`}
+function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine${d?' done':''}" data-rid="${esc(r.id)}" data-day="${day}">
+  <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
+  <div class="body"><div class="t">${esc(r.text)}</div><div class="meta"><span class="chip">Routine · ${esc(daysLabel(r.days))}</span>${d?'':'<button class="chip" data-ract="skip" type="button">Skip today</button>'}</div></div></li>`}
+let editing=false,weekStart=null,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
+const VIEWS=['today','week','journal','inbox','people','sports','insights','settings'];
+const TITLES={today:'Today',week:'Your week',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',insights:'Insights',settings:'Settings'};
+const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
+function render(){
+  const today=todayStr(),v=view();
+  $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  $('hTitle').textContent=TITLES[v];
+  for(const n of VIEWS)$('v-'+n).hidden=n!==v;
+  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const all=[...S.todos.values()],open=all.filter(t=>!t.done),rt=routinesOn(today);
+  $('sDue').textContent=open.filter(t=>t.due&&t.due<=today).length;
+  $('sOpen').textContent=open.length;
+  $('sRout').textContent=rt.filter(r=>rDone(r,today)).length+'/'+rt.length;
+  $('sStreak').textContent=streak();
+  if(v==='today')renderToday(all,open,rt);
+  if(v==='week')renderWeek();
+  if(v==='journal')renderJournal();
+  if(v==='inbox')renderInbox();
+  if(v==='insights')renderInsights();
+  if(v==='people')renderPeople();
+  if(v==='sports')renderSports();
+  if(v==='settings')renderSettings();
+  const wt=(S.meta.waiting||[]).length;$('nWait').hidden=!wt;$('nWait').textContent=wt>9?'9+':wt;
+  const sg=S.meta.suggestions||[];$('nSugg').hidden=!sg.length;$('nSugg').textContent=sg.length>9?'9+':sg.length;
+  document.querySelectorAll('[data-dict]').forEach(b=>{const on=dictTarget===b.dataset.dict;b.hidden=!dict;b.innerHTML=on?STOP:MIC;b.classList.toggle('rec',on)});
+  const bm=$('bigMic');bm.hidden=!dict;bm.innerHTML=dictTarget==='cmd'?STOP:MIC;bm.classList.toggle('rec',dictTarget==='cmd');
+  $('photoBtn').hidden=!photoOK;
+}
+function streak(){let st=0,d=todayStr();if(!S.journal.get(d)?.text)d=addDays(d,-1);while(S.journal.get(d)?.text){st++;d=addDays(d,-1)}return st}
+function renderToday(all,open,rt){
+  const today=todayStr();
+  const sortT=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||((b.priority==='high')-(a.priority==='high'))||(a.created||0)-(b.created||0);
+  const p=S.meta.plan;$('planOut').innerHTML=p&&p.date===today&&p.summary?`<div class="card plan"><b>Your game plan</b><p style="margin:6px 0 0">${esc(p.summary)}</p></div>`:'';
+  const evs=cal.byDay.get(today)||[];
+  $('calToday').innerHTML=cal.state==='on'?(evs.length?`<h2>On your calendar</h2><div class="card">${calBlock(today)}</div>`:''):
+    cal.state==='loading'?'<p class="hint">Loading your calendar…</p>':
+    cal.state==='error'?`<div class="note err">${cal.msg} <button class="btn alt sm" type="button" data-cal="1">Try again</button></div>`:
+    (mcp?`<div class="row" style="margin-top:12px"><button class="btn alt sm" type="button" data-cal="1">Show my Google Calendar</button><span class="hint" style="margin:0">See today's events next to your to-dos.</span></div>`:'');
+  const bw=upcomingBirthdays(7);$('routToday').innerHTML=(bw.length?`<div class="card plan"><b>Birthdays this week</b>${bw.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))}</div>`).join('')}</div>`:'')+(rt.length?`<h2>Routines</h2><ul class="list">${rt.map(r=>routineRow(r,today)).join('')}</ul>`:'');
+  if(editing)return;
+  const top=open.filter(t=>t.focusDay===today),rest=open.filter(t=>t.focusDay!==today);
+  $('top3').innerHTML=top.length?`<h2>Top ${top.length===1?'priority':top.length} for today</h2><ul class="list">${top.sort(sortT).map(todoRow).join('')}</ul>`:'';
+  const w=addDays(today,7);
+  const groups=[['Overdue',rest.filter(t=>t.due&&t.due<today)],['Today',rest.filter(t=>t.due===today)],['Next 7 days',rest.filter(t=>t.due&&t.due>today&&t.due<=w)],['Later',rest.filter(t=>t.due&&t.due>w)],['Anytime',rest.filter(t=>!t.due)]];
+  $('groups').innerHTML=open.length||rt.length?groups.filter(g=>g[1].length).map(([n,l])=>`<h2>${n}</h2><ul class="list">${l.sort(sortT).map(todoRow).join('')}</ul>`).join(''):(S.ready?'<p class="empty" style="margin-top:14px">Nothing on your list. Add something above, or tap the mic and say it.</p>':'<p class="empty">Loading your list…</p>');
+  const done=all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  $('doneSum').textContent=`Done (${done.length})`;
+  $('doneList').innerHTML=done.slice(0,60).map(todoRow).join('');
+}
+function renderWeek(){
+  const today=todayStr();if(!weekStart)weekStart=mondayOf(today);
+  const end=addDays(weekStart,6),f={day:'numeric',month:'short'};
+  $('wTitle').textContent=parseYmd(weekStart).toLocaleDateString(undefined,f)+' – '+parseYmd(end).toLocaleDateString(undefined,f);
+  $('calWeekMsg').innerHTML=cal.state==='error'?`<div class="note err">${cal.msg}</div>`:(cal.state==='off'&&mcp?`<div class="row" style="margin-top:10px"><button class="btn alt sm" type="button" data-cal="1">Add my Google Calendar events</button></div>`:'');
+  const todos=[...S.todos.values()];let h='';
+  for(let i=0;i<7;i++){const d=addDays(weekStart,i);
+    const ts=todos.filter(t=>t.due===d||(t.done&&!t.due&&t.doneAt&&ymd(new Date(t.doneAt))===d)).sort((a,b)=>a.done-b.done);
+    const items=calBlock(d,true)+routinesOn(d).map(r=>{const dn=rDone(r,d);return `<div class="mini${dn?' done':''}"><button class="chk${dn?' on':''}" style="border-radius:7px" data-wr="${esc(r.id)}" data-day="${d}" aria-label="${esc(r.text)}">${dn?TICK:''}</button><span>${esc(r.text)}</span></div>`}).join('')
+      +ts.map(t=>`<div class="mini${t.done?' done':''}"><button class="chk${t.done?' on':''}" data-wt="${esc(t.id)}" aria-label="${esc(t.text)}">${t.done?TICK:''}</button><span>${esc(t.text)}</span></div>`).join('');
+    h+=`<div class="day${d===today?' now':''}"><h4>${DN[dow(d)]} <span>${parseYmd(d).getDate()}</span></h4>${items||'<div class="saved">Free</div>'}</div>`}
+  $('days').innerHTML=h;
+  $('rDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button class="dchip" type="button" data-rd="${i}" aria-pressed="${rFormDays.has(i)}" aria-label="${DN[i]}">${DN[i].slice(0,2)}</button>`).join('');
+  const rl=[...S.routines.values()].sort((a,b)=>(a.created||0)-(b.created||0));
+  $('rList').innerHTML=rl.length?rl.map(r=>`<li class="todo" data-rid="${esc(r.id)}"><div class="body"><div class="t">${esc(r.text)}${r.paused?' <span class="chip">Paused</span>':''}</div>
+    <div class="meta"><div class="dchips">${[1,2,3,4,5,6,0].map(i=>`<button class="dchip" type="button" style="width:32px;height:32px;font-size:12px" data-rdt="${i}" aria-pressed="${validDays(r.days).includes(i)}" aria-label="${DN[i]}">${DN[i].slice(0,2)}</button>`).join('')}</div>
+    <button class="chip" data-ract="pause" type="button">${r.paused?'Resume':'Pause'}</button></div></div><button class="del" data-ract="del" aria-label="Delete routine">✕</button></li>`).join(''):'<p class="empty">No routines yet. Try "Gym" on Mon, Wed and Fri, or say "water the plants every Sunday".</p>';
+}
+const reflHtml=r=>`<div class="refl">${esc(r.text||'')}${r.question?`<b>${esc(r.question)}</b>`:''}</div>`;
+function renderJournal(){
+  const today=todayStr(),j=S.journal.get(today)||{};
+  if(document.activeElement!==$('jText')&&!jDirty)$('jText').value=j.text||'';
+  const t0=parseYmd(today),doy=Math.floor((t0-new Date(t0.getFullYear(),0,0))/864e5);
+  $('jPrompt').textContent=PROMPTS[(doy+promptOffset)%PROMPTS.length];
+  $('moods').innerHTML=MOODS.map(m=>`<button class="mood" type="button" data-mood="${m}" aria-pressed="${j.mood===m}">${m}</button>`).join('');
+  $('jTitle').textContent='Today, '+new Date().toLocaleDateString(undefined,{day:'numeric',month:'long'});
+  if(!$('jOut').dataset.busy&&!$('jOut').dataset.keep)$('jOut').innerHTML=j.reflection?reflHtml(j.reflection):'';
+  const mAgo=new Date(t0);mAgo.setMonth(mAgo.getMonth()-1);const yAgo=new Date(t0);yAgo.setFullYear(yAgo.getFullYear()-1);
+  const back=[['A week ago',addDays(today,-7)],['A month ago',ymd(mAgo)],['A year ago',ymd(yAgo)]].filter(([,d])=>S.journal.get(d)?.text);
+  $('onThisDay').innerHTML=back.length?`<h2>On this day</h2>${back.map(([l,d])=>{const e=S.journal.get(d);return `<div class="card"><h3 style="margin:0 0 4px">${l} · ${esc(nice(d))}${e.mood?' · '+esc(e.mood):''}</h3><p style="margin:0;white-space:pre-wrap">${esc(e.text.length>320?e.text.slice(0,320)+'…':e.text)}</p></div>`}).join('')}`:'';
+  const q=$('jSearch').value.trim().toLowerCase();
+  const past=[...S.journal.values()].filter(e=>e.id!==today&&e.text&&(!q||e.text.toLowerCase().includes(q))).sort((a,b)=>b.id.localeCompare(a.id));
+  $('entries').innerHTML=past.length?past.slice(0,100).map(e=>`<div class="entry"><h3>${esc(nice(e.id))}${e.mood?' · '+esc(e.mood):''}</h3><p>${esc(e.text)}</p>${e.reflection?reflHtml(e.reflection):''}</div>`).join(''):`<p class="empty">${q?'No entries match.':'Past entries will show here.'}</p>`;
+}
+function renderInbox(){
+  const sg=S.meta.suggestions||[];$('allRow').hidden=sg.length<2;
+  $('suggs').innerHTML=sg.length?sg.map((s,i)=>{const u=safeUrl(s.url);return `<div class="card sugg"><div class="t">${esc(s.text)}</div>
+    <div class="why">${esc(s.why||'')}${s.why?' · ':''}${esc(s.from||'')}: ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.subject||'open email')}</a>`:esc(s.subject||'')}</div>
+    <div class="row">${s.due?`<span class="chip">${esc(nice(s.due))}</span>`:''}${s.priority==='high'?'<span class="chip high">Important</span>':''}
+    <button class="btn sm" data-sadd="${i}" type="button">Add to-do</button><button class="btn alt sm" data-sdis="${i}" type="button">Dismiss</button></div></div>`}).join(''):'<p class="empty">No suggestions waiting. Scan your inbox to look for new ones.</p>';
+  $('lastScan').textContent=S.meta.lastScan?'Last scanned '+new Date(S.meta.lastScan).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Not scanned yet';
+  $('autoScan').checked=!!S.meta.autoScan;
+}
+function renderInsights(){
+  const today=todayStr(),mStart=today.slice(0,8)+'01',todos=[...S.todos.values()];
+  const doneOn=t=>t.done&&t.doneAt?ymd(new Date(t.doneAt)):null;
+  const doneM=todos.filter(t=>(doneOn(t)||'')>=mStart).length;
+  const missM=todos.filter(t=>!t.done&&t.due&&t.due>=mStart&&t.due<today).length;
+  const pct=doneM+missM?Math.round(doneM*100/(doneM+missM)):0;
+  const jM=[...S.journal.values()].filter(e=>e.id>=mStart&&e.text).length;
+  const fW=Object.entries(S.meta.focus||{}).filter(([d])=>d>=mondayOf(today)).reduce((a,[,m])=>a+(Number(m)||0),0);
+  $('iHead').textContent=new Date().toLocaleDateString(undefined,{month:'long'})+' so far';
+  $('kpis').innerHTML=[[pct+'%','of to-dos due this month got done'],[doneM,'to-dos done this month'],[jM,'journal entries this month'],[streak(),'day journal streak'],[fW,'focus minutes this week']].map(([n,l])=>`<div class="kpi"><div class="big">${esc(n)}</div><span>${l}</span></div>`).join('');
+  const days=[...Array(7)].map((_,i)=>addDays(today,i-6));
+  const counts=days.map(d=>todos.filter(t=>doneOn(t)===d).length);const mx=Math.max(1,...counts);
+  $('bars').innerHTML=days.map((d,i)=>`<div><b>${counts[i]}</b><i style="height:${Math.round(counts[i]/mx*100)}%"></i>${DN[dow(d)]}</div>`).join('');
+  const ws=mondayOf(today),wd=[...Array(7)].map((_,i)=>addDays(ws,i)).filter(d=>d<=today);
+  const rs=[...S.routines.values()].filter(r=>!r.paused);
+  $('rStats').innerHTML=rs.length?rs.map(r=>{const due=wd.filter(d=>validDays(r.days).includes(dow(d))&&!(r.skip||[]).includes(d));const dn=due.filter(d=>rDone(r,d)).length;const p=due.length?Math.round(dn*100/due.length):0;
+    return `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(r.text)}</span><span class="saved">${dn} of ${due.length}</span></div><div class="mbar"><i style="width:${p}%"></i></div></div>`}).join(''):'<p class="empty">Add routines in the Week tab to track them here.</p>';
+  const md=[...Array(14)].map((_,i)=>addDays(today,i-13));
+  $('moodline').innerHTML=md.map(d=>{const m=S.journal.get(d)?.mood;return `<i title="${esc(nice(d))}${m&&MOODC[m]?': '+m:''}" style="${m&&MOODC[m]?'background:'+MOODC[m]:''}"></i>`}).join('');
+  $('moodKey').innerHTML=MOODS.map(m=>`<span class="row" style="gap:4px"><i style="width:12px;height:12px;border-radius:4px;background:${MOODC[m]};display:inline-block"></i>${m}</span>`).join('');
+}
+function banner(html,err){$('banner').innerHTML=html?`<div class="note${err?' err':''}">${html}</div>`:''}
+function showErr(m){banner(esc(m),true)}
+addEventListener('hashchange',()=>{$('jOut').dataset.keep='';render();scrollTo(0,0)});
+
+/* ---------- to-dos ---------- */
+function newTodo(text,o={}){return{id:uid(),text:String(text).trim().slice(0,300),done:false,due:validDate(o.due),priority:o.priority==='high'?'high':'normal',created:Date.now(),source:o.source||'manual',from:o.from||null,url:o.url||null,threadId:o.threadId||null,focusDay:null}}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('addText').value.trim();if(!v)return;$('addText').value='';
+  if(sample)runCommand('add to-do: '+v,'today');else{const t=newTodo(v);put('todos',t);toast('Added: '+t.text,[{kind:'todos',id:t.id,prev:null}])}});
+for(const el of [$('top3'),$('groups'),$('doneList'),$('pList')]){
+  el.addEventListener('click',onTodoClick);
+  el.addEventListener('change',e=>{const i=e.target.closest('[data-act=due]');if(!i)return;const t=S.todos.get(i.closest('.todo').dataset.id);if(t)put('todos',{...t,due:validDate(i.value)})});
+  el.addEventListener('focusin',e=>{if(e.target.dataset.act==='edit')editing=true});
+  el.addEventListener('focusout',e=>{if(e.target.dataset.act!=='edit')return;editing=false;const t=S.todos.get(e.target.closest('.todo').dataset.id);const v=e.target.textContent.trim();if(t&&v&&v!==t.text)put('todos',{...t,text:v});else render()});
+  el.addEventListener('keydown',e=>{if(e.target.dataset.act==='edit'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+}
+function onTodoClick(e){const b=e.target.closest('[data-act]');if(!b||b.dataset.act==='edit'||b.dataset.act==='due')return;const t=S.todos.get(b.closest('.todo').dataset.id);if(!t)return;const a=b.dataset.act,prev={...t};
+  if(a==='toggle'){put('todos',{...t,done:!t.done,doneAt:t.done?null:Date.now()});toast(t.done?'Moved back to your list':'Done: '+t.text,[{kind:'todos',prev}])}
+  else if(a==='del'){del('todos',t.id);toast('Deleted: '+t.text,[{kind:'todos',prev}])}
+  else if(a==='prio')put('todos',{...t,priority:t.priority==='high'?'normal':'high'});
+  else if(a==='top')put('todos',{...t,focusDay:t.focusDay===todayStr()?null:todayStr()});
+  else if(a==='focus')startFocus(t)}
+$('routToday').addEventListener('click',e=>{const b=e.target.closest('[data-ract]');if(!b)return;const li=b.closest('[data-rid]');const r=S.routines.get(li.dataset.rid);if(!r)return;const day=li.dataset.day;
+  if(b.dataset.ract==='toggle'){const was=rDone(r,day);const u=toggleRoutine(r.id,day);if(!was)toast('Nice. '+r.text+' done.',[u])}
+  else if(b.dataset.ract==='skip'){const prev={...r};put('routines',{...r,skip:[...new Set([...(r.skip||[]),day])].slice(-200)});toast('Skipped '+r.text+' today',[{kind:'routines',prev}])}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-cal]'))loadCal(true)});
+
+/* ---------- photo to to-dos ---------- */
+let photoOK=false;
+$('photoIn').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f||!sample)return;
+  $('photoOut').innerHTML='<div class="note">Reading your list…</div>';
+  try{const r=await sample.json(`Today is ${todayStr()} (${weekday()}). This photo shows a to-do list, note or whiteboard. Extract each separate task as a short to-do. Resolve dates if written. Return ONLY JSON {"todos":[{"text":"...","due":"YYYY-MM-DD or null"}]}. Ignore crossed-out items. If you can't read any tasks, return an empty list.`,{images:[f],modelTier:'default'});
+    const l=(r?.todos||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,30);
+    if(!l.length){$('photoOut').innerHTML='<div class="note">I couldn\'t find any tasks in that photo.</div>';return}
+    const undo=l.map(x=>{const t=newTodo(x.text,{...x,source:'photo'});put('todos',t);return{kind:'todos',id:t.id,prev:null}});
+    $('photoOut').innerHTML='';toast(`Added ${l.length} to-do${l.length>1?'s':''} from your photo`,undo)}
+  catch(err){$('photoOut').innerHTML=`<div class="note err">Couldn't read the photo (${esc(err?.code||'error')}). Try a clearer, closer shot.</div>`}});
+
+/* ---------- plan my day ---------- */
+$('planBtn').addEventListener('click',async()=>{if(!sample){toast('Planning needs the AI key to be set up.');return}
+  const b=$('planBtn');b.disabled=true;b.textContent='Planning…';const today=todayStr();
+  const open=[...S.todos.values()].filter(t=>!t.done).slice(0,120).map(t=>({id:t.id,text:t.text,due:t.due,priority:t.priority}));
+  try{const r=await sample.json(`You are a calm, practical day planner. Today is ${today} (${weekday()}).
+Open to-dos: ${JSON.stringify(open)}
+Calendar today: ${JSON.stringify((cal.byDay.get(today)||[]).map(e=>e.time+' '+e.title))}
+Routines today: ${JSON.stringify(routinesOn(today).map(r=>r.text))}
+Pick the 3 (or fewer) to-dos that matter most today: overdue, due today, important, or quick wins that unblock others. Write a 2-3 sentence plan in second person that fits them around the calendar and routines. If there are no to-dos, give a short encouraging plan anyway. Return ONLY JSON {"top":["id",...],"summary":"..."}.`,{modelTier:'default'});
+    const ids=(Array.isArray(r?.top)?r.top:[]).map(String).filter(id=>S.todos.has(id)).slice(0,3);const undo=[];
+    for(const t of [...S.todos.values()])if(t.focusDay===today&&!ids.includes(t.id)){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,focusDay:null})}
+    for(const id of ids){const t=S.todos.get(id);if(t.focusDay!==today){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,focusDay:today})}}
+    S.meta.plan={date:today,summary:typeof r?.summary==='string'?r.summary.slice(0,600):''};saveMeta();render();toast('Here\'s your plan for today',undo)}
+  catch(e){toast('Couldn\'t plan right now ('+(e?.code||'error')+').')}
+  finally{b.disabled=false;b.textContent='Plan my day'}});
+
+/* ---------- focus timer ---------- */
+let F=null;
+function startFocus(t){if(F)stopFocus(false);F={id:t.id,text:t.text,left:1500,run:true,spent:0};$('fText').textContent=t.text;$('focus').hidden=false;document.body.classList.add('focusing');F.iv=setInterval(tickF,1000);tickF(true)}
+function tickF(first){if(!F)return;if(!first&&F.run&&F.left>0){F.left--;F.spent++}$('fClock').textContent=pad(Math.floor(F.left/60))+':'+pad(F.left%60);$('fPause').textContent=F.run?'Pause':'Resume';if(F.left<=0)stopFocus(true)}
+function stopFocus(finished){if(!F)return;clearInterval(F.iv);const mins=Math.round(F.spent/60),t=S.todos.get(F.id),tx=F.text;F=null;$('focus').hidden=true;document.body.classList.remove('focusing');
+  if(mins>0){const d=todayStr();const fo={...(S.meta.focus||{})};fo[d]=(Number(fo[d])||0)+mins;const ks=Object.keys(fo).sort();while(ks.length>60)delete fo[ks.shift()];S.meta.focus=fo;saveMeta()}
+  if(finished&&t&&!t.done){toast('Focus session done: '+tx+'.',[{custom:()=>put('todos',{...S.todos.get(t.id)||t,done:true,doneAt:Date.now()})}]);$('toastUndo').textContent='Mark done'}
+  else if(mins>0)toast(`Logged ${mins} focus minute${mins>1?'s':''}`);render()}
+$('fPause').addEventListener('click',()=>{if(F){F.run=!F.run;tickF(true)}});
+$('fStop').addEventListener('click',()=>stopFocus(false));
+
+/* ---------- week & routines ---------- */
+$('wPrev').addEventListener('click',()=>{weekStart=addDays(weekStart,-7);render()});
+$('wNext').addEventListener('click',()=>{weekStart=addDays(weekStart,7);render()});
+$('days').addEventListener('click',e=>{const r=e.target.closest('[data-wr]'),t=e.target.closest('[data-wt]');
+  if(r){const u=toggleRoutine(r.dataset.wr,r.dataset.day);if(u)toast('Updated',[u])}
+  if(t){const x=S.todos.get(t.dataset.wt);if(x){put('todos',{...x,done:!x.done,doneAt:x.done?null:Date.now()});toast(x.done?'Moved back to your list':'Done: '+x.text,[{kind:'todos',prev:{...x}}])}}});
+$('rDays').addEventListener('click',e=>{const b=e.target.closest('[data-rd]');if(!b)return;const i=Number(b.dataset.rd);rFormDays.has(i)?rFormDays.delete(i):rFormDays.add(i);render()});
+$('rForm').addEventListener('submit',e=>{e.preventDefault();const v=$('rText').value.trim();if(!v)return;if(!rFormDays.size){toast('Pick at least one day');return}$('rText').value='';
+  const r={id:uid(),text:v.slice(0,200),days:[...rFormDays].sort(),paused:false,done:[],skip:[],created:Date.now()};put('routines',r);toast('Routine added: '+v,[{kind:'routines',id:r.id,prev:null}])});
+$('rList').addEventListener('click',e=>{const li=e.target.closest('[data-rid]');if(!li)return;const r=S.routines.get(li.dataset.rid);if(!r)return;const prev={...r};
+  const dt=e.target.closest('[data-rdt]'),a=e.target.closest('[data-ract]');
+  if(dt){const s=new Set(validDays(r.days)),i=Number(dt.dataset.rdt);s.has(i)?s.delete(i):s.add(i);if(s.size)put('routines',{...r,days:[...s].sort()})}
+  else if(a?.dataset.ract==='pause')put('routines',{...r,paused:!r.paused});
+  else if(a?.dataset.ract==='del'){del('routines',r.id);toast('Deleted routine: '+r.text,[{kind:'routines',prev}])}});
+
+/* ---------- toast ---------- */
+let undoSet=null,toastTimer=0;
+function toast(msg,undo){$('toastMsg').textContent=msg;undoSet=undo&&undo.filter(Boolean).length?undo.filter(Boolean):null;$('toastUndo').textContent='Undo';$('toastUndo').hidden=!undoSet;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,7000)}
+$('toastUndo').addEventListener('click',()=>{if(!undoSet)return;for(const u of undoSet){if(u.custom)u.custom();else if(u.prev)put(u.kind,u.prev);else if(u.id)del(u.kind,u.id)}undoSet=null;$('toast').hidden=true});
+
+/* ---------- journal ---------- */
+let jDirty=false,jTimer=0;
+function saveJournal(){const d=todayStr();const cur=S.journal.get(d)||{id:d};const text=$('jText').value;jDirty=false;if((cur.text||'')===text)return;put('journal',{...cur,id:d,text,updated:Date.now()});$('jSaved').textContent='Saved'}
+$('jText').addEventListener('input',()=>{jDirty=true;$('jSaved').textContent='Saving…';clearTimeout(jTimer);jTimer=setTimeout(saveJournal,900)});
+$('jText').addEventListener('blur',()=>{if(jDirty){clearTimeout(jTimer);saveJournal()}});
+$('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;if(jDirty)saveJournal();const d=todayStr();const cur=S.journal.get(d)||{id:d,text:$('jText').value};put('journal',{...cur,id:d,mood:cur.mood===b.dataset.mood?null:b.dataset.mood,updated:Date.now()})});
+$('jSearch').addEventListener('input',render);
+$('jNew').addEventListener('click',()=>{promptOffset++;render()});
+$('jUse').addEventListener('click',()=>{const ta=$('jText');ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'\n\n':'')+$('jPrompt').textContent+'\n';jDirty=true;saveJournal();ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length)});
+function appendJournal(text){const d=todayStr();if(jDirty)saveJournal();const cur=S.journal.get(d)||{id:d,text:''};const prev=S.journal.has(d)?{...cur}:null;
+  const nt=(cur.text?cur.text.replace(/\s+$/,'')+'\n\n':'')+String(text).trim();put('journal',{...cur,id:d,text:nt,updated:Date.now()});if(document.activeElement!==$('jText'))$('jText').value=nt;return{kind:'journal',id:d,prev}}
+async function jAI(btn,fn){if(jDirty)saveJournal();const text=$('jText').value.trim();const out=$('jOut');
+  if(!text){out.dataset.keep='1';out.innerHTML='<div class="note">Write or say something first.</div>';return}
+  if(!sample){out.dataset.keep='1';out.innerHTML='<div class="note">Smart features need the AI key to be set up.</div>';return}
+  btn.disabled=true;out.dataset.busy='1';out.innerHTML='<div class="note">Thinking…</div>';
+  try{await fn(text)}catch(e){out.dataset.keep='1';out.innerHTML=`<div class="note err">${e?.code==='not_granted'?'Smart features were not allowed.':'Could not do that right now ('+esc(e?.code||'error')+').'}</div>`}
+  finally{btn.disabled=false;delete out.dataset.busy}}
+$('jRefl').addEventListener('click',()=>jAI($('jRefl'),async text=>{const d=todayStr();
+  const recent=[...S.journal.values()].filter(e=>e.id<d&&e.id>=addDays(d,-14)&&e.text).sort((a,b)=>a.id.localeCompare(b.id)).map(e=>({date:e.id,mood:e.mood||null,text:e.text.slice(0,600)}));
+  const r=await sample.json(`You are a warm, perceptive journaling companion. Read today's entry (and recent ones for context). Reply in second person with 2-3 short sentences that reflect back what you notice (feelings, patterns, wins), without advice lists or therapy jargon, then one open follow-up question. Return ONLY JSON {"text":"...","question":"..."}.
+Today's mood: ${JSON.stringify(S.journal.get(d)?.mood||null)}
+Today's entry: ${JSON.stringify(text)}
+Recent entries: ${JSON.stringify(recent)}`,{modelTier:'default'});
+  const refl={text:String(r?.text||'').slice(0,700),question:String(r?.question||'').slice(0,240)};
+  const cur=S.journal.get(d)||{id:d,text};delete $('jOut').dataset.keep;put('journal',{...cur,reflection:refl,updated:Date.now()});$('jOut').innerHTML=reflHtml(refl)}));
+$('jTodos').addEventListener('click',()=>jAI($('jTodos'),async text=>{
+  const r=await sample.json(`Today is ${todayStr()} (${weekday()}). Read this journal entry and list any concrete things the writer says they need or plan to do. Return ONLY JSON {"todos":[{"text":"short imperative to-do","due":"YYYY-MM-DD or null","priority":"high|normal"}]}. Return an empty list if there are none. Journal entry:\n${JSON.stringify(text)}`,{modelTier:'quick'});
+  const list=(r?.todos||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,12);$('jOut').dataset.keep='1';
+  if(!list.length){$('jOut').innerHTML='<div class="note">No to-dos found in this entry.</div>';return}
+  const undo=list.map(x=>{const t=newTodo(x.text,{...x,source:'journal'});put('todos',t);return{kind:'todos',id:t.id,prev:null}});
+  $('jOut').innerHTML=`<div class="note">Added ${list.length} to-do${list.length>1?'s':''}: ${list.map(x=>esc(x.text)).join(', ')}</div>`;toast(`Added ${list.length} to-do${list.length>1?'s':''} from your journal`,undo)}));
+
+/* ---------- voice / typed commands ---------- */
+async function runCommand(said,where){
+  said=String(said||'').trim();if(!said)return;where=where||view();
+  if(!sample){
+    if(where==='journal'||/^journal[:,]?\s/i.test(said)){const u=appendJournal(said.replace(/^journal[:,]?\s*/i,''));toast('Added to today\'s journal',[u])}
+    else{const t=newTodo(said.replace(/^add( to-?do)?[:,]?\s*/i,''));put('todos',t);toast('Added: '+t.text,[{kind:'todos',id:t.id,prev:null}])}
+    return}
+  $('live').textContent='Working on: "'+said+'"';
+  const today=todayStr();
+  const todos=[...S.todos.values()].filter(t=>!t.done||(t.doneAt&&Date.now()-t.doneAt<864e5*3)).slice(0,150).map(t=>({id:t.id,text:t.text,due:t.due,done:t.done,priority:t.priority,top:t.focusDay===today}));
+  const routines=[...S.routines.values()].map(r=>({id:r.id,text:r.text,days:validDays(r.days),paused:!!r.paused,doneToday:rDone(r,today)}));
+  const last=S.meta.lastCmd&&Date.now()-(S.meta.lastCmd.at||0)<600000?S.meta.lastCmd:null;
+  const prompt=`You are the command interpreter for Murmur, a personal planner with to-dos, routines and a journal. Turn what the user said into app actions.
+Today is ${today}, a ${weekday()}. The user is on the "${where}" screen.
+To-dos (JSON): ${JSON.stringify(todos)}
+Routines (JSON, days use 0=Sunday..6=Saturday): ${JSON.stringify(routines)}
+People (JSON): ${JSON.stringify([...S.people.values()].slice(0,200).map(p=>({id:p.id,name:p.name,birthday:p.birthday||null})))}
+Today's journal so far: ${JSON.stringify((S.journal.get(today)?.text||'').slice(-1200))}
+${last?`Previous command a moment ago: ${JSON.stringify(last.said)} -> ${JSON.stringify(last.reply)}. If the user is correcting it ("actually make that Thursday", "no, the other one"), update what was just created or changed instead of adding new items.`:''}
+
+What the user said: ${JSON.stringify(said)}
+
+Return ONLY JSON {"actions":[...],"reply":"one short friendly sentence confirming what you did"}
+Action shapes:
+{"type":"add_todo","text":"short imperative","due":"YYYY-MM-DD"|null,"priority":"high"|"normal","top":true|false,"person"?:"person id if it is for or about someone in People"}
+{"type":"update_todo","id":"...","text"?:string,"due"?:"YYYY-MM-DD"|null,"priority"?:"high"|"normal","top"?:true|false}
+{"type":"complete_todo","id":"..."} {"type":"reopen_todo","id":"..."} {"type":"delete_todo","id":"..."}
+{"type":"add_routine","text":"...","days":[numbers 0-6, 0=Sunday]}
+{"type":"update_routine","id":"...","text"?:string,"days"?:[...],"paused"?:true|false}
+{"type":"complete_routine","id":"..."} {"type":"skip_routine","id":"..."} {"type":"delete_routine","id":"..."}
+{"type":"journal_append","text":"the user's words, lightly cleaned up, first person"}
+{"type":"add_person","name":"...","birthday"?:"MM-DD","email"?:string,"tag"?:"Family"|"Friend"|"Partner"|"Work"|"Other"}
+{"type":"update_person","id":"...","birthday"?:"MM-DD","email"?:string,"notes_append"?:string,"tag"?:string}
+{"type":"log_contact","id":"..."}  (the user caught up with or spoke to this person today)
+Rules: match existing items by meaning, not exact words. Resolve relative dates to real dates. Something that repeats ("every Monday", "daily", "each weekday") is a routine, not a to-do. Several things in one sentence become several actions. "top" means one of today's top priorities. If the user is describing their day or feelings, or is on the journal screen and isn't clearly giving an instruction, use journal_append. If nothing fits, return no actions and say why in reply.`;
+  try{
+    const r=await sample.json(prompt,{modelTier:'quick'});
+    const acts=Array.isArray(r?.actions)?r.actions:[];const undo=[];
+    for(const a of acts){if(!a||typeof a!=='object')continue;
+      const t=a.id?S.todos.get(String(a.id)):null,ro=a.id?S.routines.get(String(a.id)):null;
+      switch(a.type){
+        case'add_todo':if(typeof a.text==='string'&&a.text.trim()){const n=newTodo(a.text,a);n.source='voice';if(a.person&&S.people.has(String(a.person)))n.person=String(a.person);if(a.top)n.focusDay=today;put('todos',n);undo.push({kind:'todos',id:n.id,prev:null})}break;
+        case'update_todo':if(t){const n={...t};if(typeof a.text==='string'&&a.text.trim())n.text=a.text.trim();if('due' in a)n.due=validDate(a.due);if(a.priority)n.priority=a.priority==='high'?'high':'normal';if('top' in a)n.focusDay=a.top?today:null;undo.push({kind:'todos',prev:{...t}});put('todos',n)}break;
+        case'complete_todo':if(t){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,done:true,doneAt:Date.now()})}break;
+        case'reopen_todo':if(t){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,done:false,doneAt:null})}break;
+        case'delete_todo':if(t){undo.push({kind:'todos',prev:{...t}});del('todos',t.id)}break;
+        case'add_routine':{const ds=validDays(a.days);if(typeof a.text==='string'&&a.text.trim()&&ds.length){const n={id:uid(),text:a.text.trim().slice(0,200),days:ds,paused:false,done:[],skip:[],created:Date.now()};put('routines',n);undo.push({kind:'routines',id:n.id,prev:null})}break}
+        case'update_routine':if(ro){const n={...ro};if(typeof a.text==='string'&&a.text.trim())n.text=a.text.trim();if(validDays(a.days).length)n.days=validDays(a.days);if('paused' in a)n.paused=!!a.paused;undo.push({kind:'routines',prev:{...ro}});put('routines',n)}break;
+        case'complete_routine':if(ro&&!rDone(ro,today))undo.push(toggleRoutine(ro.id,today));break;
+        case'skip_routine':if(ro){undo.push({kind:'routines',prev:{...ro}});put('routines',{...ro,skip:[...new Set([...(ro.skip||[]),today])].slice(-200)})}break;
+        case'delete_routine':if(ro){undo.push({kind:'routines',prev:{...ro}});del('routines',ro.id)}break;
+        case'add_person':if(typeof a.name==='string'&&a.name.trim()&&!findPerson(a.name)){const n=newPerson(a.name,{birthday:a.birthday,email:typeof a.email==='string'?a.email.slice(0,120):'',tag:['Family','Friend','Partner','Work','Other'].includes(a.tag)?a.tag:'Friend'});put('people',n);undo.push({kind:'people',id:n.id,prev:null})}break;
+        case'update_person':{const p=a.id?S.people.get(String(a.id)):null;if(p){const n={...p};if(validMD(a.birthday))n.birthday=a.birthday;if(typeof a.email==='string')n.email=a.email.slice(0,120);if(['Family','Friend','Partner','Work','Other'].includes(a.tag))n.tag=a.tag;if(typeof a.notes_append==='string'&&a.notes_append.trim())n.notes=((p.notes||'')+'\n'+a.notes_append.trim()).trim().slice(0,2000);undo.push({kind:'people',prev:{...p}});put('people',n)}break}
+        case'log_contact':{const p=a.id?S.people.get(String(a.id)):null;if(p){undo.push({kind:'people',prev:{...p}});put('people',{...p,lastContact:todayStr()})}break}
+        case'journal_append':if(typeof a.text==='string'&&a.text.trim())undo.push(appendJournal(a.text));break}}
+    $('live').textContent='';
+    const reply=typeof r?.reply==='string'&&r.reply?r.reply.slice(0,200):(undo.length?'Done.':'I wasn\'t sure what to change.');
+    S.meta.lastCmd={said:said.slice(0,300),reply,at:Date.now()};saveMeta();
+    toast(reply,undo);
+  }catch(e){$('live').textContent='';
+    if(e?.code==='not_granted'){sample=null;render();runCommand(said,where);return}
+    toast(e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':'Couldn\'t understand that right now ('+(e?.code||'error')+'). Try again.')}
+}
+$('cmdForm').addEventListener('submit',e=>{e.preventDefault();const v=$('cmd').value;$('cmd').value='';runCommand(v)});
+
+/* ---------- dictation ---------- */
+let dict=null,dictTarget=null,dictBuf='',dictBase='';
+const dEl=t=>t==='cmd'?$('cmd'):$(t);
+function startDict(target){if(!dict)return;
+  if(dictTarget){const was=dictTarget;dict.stop().catch(()=>{});if(was===target)return}
+  dictTarget=target;dictBuf='';const el=dEl(target);dictBase=el.value?el.value.replace(/\s+$/,'')+' ':'';
+  dict.start().catch(err=>{dictTarget=null;
+    if(err?.code==='not_granted'){dict=null;toast('Microphone wasn\'t allowed. You can still type, or use your keyboard\'s mic key.')}else toast('Couldn\'t start the mic. Try again.');render()});
+  render()}
+function wireDict(){
+  dict.onPartial(({text})=>{if(!dictTarget)return;dEl(dictTarget).value=dictBase+dictBuf+text;if(dictTarget==='cmd')$('live').textContent='Listening… '+dictBuf+text});
+  dict.onFinal(({text})=>{if(!dictTarget)return;dictBuf+=text+' ';dEl(dictTarget).value=dictBase+dictBuf;if(dictTarget==='jText'){jDirty=true;clearTimeout(jTimer);jTimer=setTimeout(saveJournal,900)}});
+  dict.onState(({state})=>{
+    if(state==='listening'){if(dictTarget==='cmd')$('live').textContent='Listening… tap the button again when you\'re done.';return}
+    if(state==='idle'&&dictTarget){const t=dictTarget;dictTarget=null;render();
+      if(t==='cmd'){const v=$('cmd').value;$('cmd').value='';$('live').textContent='';runCommand(v)}
+      else if(t==='jText')saveJournal()}})}
+$('bigMic').addEventListener('click',()=>startDict('cmd'));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dict]');if(b)startDict(b.dataset.dict)});
+
+/* ---------- Gmail ---------- */
+let mcp=null,sample=null,scanning=false;
+const scanMsg=(h,err)=>$('scanMsg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:'';
+function mcpErr(e,svc){const c=e?.code;svc=svc||'Gmail';
+  if(c==='needs_reauth')return`Your Google access has expired. Open Settings, sign out and sign in again.`;
+  if(c==='server_not_connected')return`${svc} isn't connected.`;
+  if(c==='selection_required')return`You have more than one ${svc} connector. Pick one when Claude asks, then try again.`;
+  if(c==='http_403')return`Google refused access to ${svc}. Sign out and sign in again, and tick every permission.`;
+  if(c==='blocked_by_policy')return`${svc} isn't available for this app in your account.`;
+  if(c==='held_export')return esc(e.message||'Connectors can\'t run here.');
+  if(c==='server_unavailable')return`${svc} didn't answer. Try again in a minute.`;
+  return`Couldn't reach ${svc} (${esc(c||'error')}).`}
+async function scan(auto){
+  if(scanning)return;if(!mcp){scanMsg('Sign in with Google to scan your email.',true);return}
+  scanning=true;$('scanBtn').disabled=true;$('scanBtn').textContent='Scanning…';scanMsg('');
+  try{
+    const days=Number($('scanDays').value)||3;
+    const r=await mcp.callTool('Gmail','search_threads',{query:`in:inbox newer_than:${days}d -category:promotions -category:social`,pageSize:40,view:'THREAD_VIEW_SUMMARY'});
+    const threads=(r?.payload?.threads)||[];const seen=new Set(S.meta.seen||[]);
+    const fresh=threads.filter(t=>t&&t.id&&!seen.has(t.id)).map(t=>{const m=(t.messages||[])[0]||{};const who=(m.addressDisplayNames||[]).find(a=>a.emailAddress===m.sender);
+      return{threadId:String(t.id),from:String(who?.displayName||m.sender||'').slice(0,80),subject:String(m.subject||'').slice(0,200),snippet:String(m.snippet||'').slice(0,400),date:String(m.date||'').slice(0,10),url:safeUrl(t.viewUrl)}});
+    S.meta.scanGranted=true;
+    if(!fresh.length){S.meta.lastScan=Date.now();saveMeta();render();scanMsg(threads.length?'No new email since your last scan.':'No inbox email in that window.');return}
+    if(!sample){scanMsg('Smart suggestions need the AI key to be set up.',true);return}
+    $('scanBtn').textContent='Reading '+fresh.length+' emails…';
+    const out=await sample.json(`You help a busy person turn their email into a to-do list. Today is ${todayStr()} (${weekday()}).
+For each email below, decide if it asks the reader to DO something: reply with information, pay or check a bill, confirm or attend an appointment, sign or send a document, fix or book something, meet a deadline. Skip newsletters, marketing, receipts with nothing to do, automated notifications that need no action, and anything already handled.
+Write each to-do as a short imperative phrase that makes sense on its own (e.g. "Reply to Sam about the repair"). Set due as YYYY-MM-DD only if the email gives or clearly implies a date. priority "high" only for money, legal, health or a deadline within 3 days.
+Return ONLY JSON {"todos":[{"threadId":"...","text":"...","due":null,"priority":"normal","why":"6-12 words on why"}]}. At most one to-do per email unless it clearly asks for two separate things.
+Emails (JSON): ${JSON.stringify(fresh)}`,{modelTier:'default'});
+    const byId=new Map(fresh.map(f=>[f.threadId,f]));
+    const existing=new Set([...S.todos.values()].map(t=>t.threadId).filter(Boolean));
+    const list=(out?.todos||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&byId.has(String(x.threadId))&&!existing.has(String(x.threadId))).slice(0,30)
+      .map(x=>{const f=byId.get(String(x.threadId));return{text:x.text.trim().slice(0,200),due:validDate(x.due),priority:x.priority==='high'?'high':'normal',why:typeof x.why==='string'?x.why.slice(0,140):'',threadId:f.threadId,from:f.from,subject:f.subject,url:f.url}});
+    S.meta.suggestions=[...list,...(S.meta.suggestions||[])].slice(0,60);
+    S.meta.seen=[...fresh.map(f=>f.threadId),...(S.meta.seen||[])].slice(0,500);
+    S.meta.lastScan=Date.now();saveMeta();render();
+    scanMsg(list.length?`Found ${list.length} new to-do${list.length>1?'s':''} in ${fresh.length} emails.`:`Read ${fresh.length} new emails. Nothing needs doing.`);
+    if(auto&&list.length)banner(`${list.length} new to-do${list.length>1?'s':''} from your email. <a href="#inbox">Review them</a>.`);
+  }catch(e){
+    if(['needs_reauth','server_not_connected','not_in_manifest','approval_required','blocked_by_policy'].includes(e?.code)){S.meta.scanGranted=false;saveMeta()}
+    scanMsg(e?.code==='rate_limited'?'Too many requests. Try again shortly.':mcpErr(e),true)}
+  finally{scanning=false;$('scanBtn').disabled=false;$('scanBtn').textContent='Scan inbox'}}
+$('scanBtn').addEventListener('click',()=>scan(false));
+$('autoScan').addEventListener('change',e=>{S.meta.autoScan=e.target.checked;saveMeta()});
+$('suggs').addEventListener('click',e=>{const a=e.target.closest('[data-sadd]'),d=e.target.closest('[data-sdis]');if(!a&&!d)return;
+  const i=Number(a?a.dataset.sadd:d.dataset.sdis);const s=S.meta.suggestions[i];if(!s)return;
+  S.meta.suggestions=S.meta.suggestions.filter((_,k)=>k!==i);
+  if(a){const t=newTodo(s.text,{...s,source:'email'});put('todos',t);toast('Added: '+t.text,[{kind:'todos',id:t.id,prev:null}])}
+  saveMeta();render()});
+$('addAll').addEventListener('click',()=>{const undo=(S.meta.suggestions||[]).map(s=>{const t=newTodo(s.text,{...s,source:'email'});put('todos',t);return{kind:'todos',id:t.id,prev:null}});S.meta.suggestions=[];saveMeta();render();toast(`Added ${undo.length} to-dos`,undo)});
+$('clearAll').addEventListener('click',()=>{S.meta.suggestions=[];saveMeta();render()});
+
+/* ---------- relationships ---------- */
+const AVC=['#ff5b37','#7c5cff','#2d9d6a','#e0a100','#1f8fd6','#d6457a','#5b6b7a'];
+const avColor=n=>AVC[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length];
+const initials=n=>String(n).split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'?';
+const validMD=s=>typeof s==='string'&&/^\d{2}-\d{2}$/.test(s)?s:null;
+function nextBday(md){const t=todayStr(),y=Number(t.slice(0,4));let d=y+'-'+md;if(md==='02-29'&&!(y%4===0&&(y%100!==0||y%400===0)))d=y+'-02-28';if(d<t)d=(y+1)+'-'+(md==='02-29'?'02-28':md);return d}
+const daysBetween=(a,b)=>Math.round((parseYmd(b)-parseYmd(a))/864e5);
+function upcomingBirthdays(n){const t=todayStr();return [...S.people.values()].filter(p=>validMD(p.birthday)).map(p=>{const date=nextBday(p.birthday);return{id:p.id,name:p.name,date,days:daysBetween(t,date)}}).filter(b=>b.days<=n).sort((a,b)=>a.days-b.days)}
+const ago=d=>{if(!d)return'No contact logged';const n=daysBetween(d,todayStr());return n<=0?'Talked today':n===1?'Talked yesterday':n<14?`Talked ${n} days ago`:n<60?`Talked ${Math.round(n/7)} weeks ago`:`Talked ${Math.round(n/30)} months ago`};
+const catchDue=p=>p.cadence&&(!p.lastContact||daysBetween(p.lastContact,todayStr())>=p.cadence);
+function newPerson(name,o={}){return{id:uid(),name:String(name).trim().slice(0,80),email:o.email||'',phone:'',birthday:validMD(o.birthday),notes:'',cadence:0,lastContact:null,tag:o.tag||'Friend',created:Date.now()}}
+const findPerson=name=>{const n=String(name||'').trim().toLowerCase();if(!n)return null;return [...S.people.values()].find(p=>p.name.toLowerCase()===n)||[...S.people.values()].find(p=>p.name.toLowerCase().split(/\s+/)[0]===n.split(/\s+/)[0]&&n.split(/\s+/).length===1)||null};
+const pMsg=(h,err)=>$('pMsg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:'';
+let openPerson=null;
+function renderPeople(){
+  const t=todayStr();
+  const w=(S.meta.waiting||[]);
+  $('pWaiting').innerHTML=`<h2>Waiting on you${w.length?' ('+w.length+')':''}</h2>`+(w.length?w.map((x,i)=>{const u=safeUrl(x.url);return `<div class="wait"><div class="av" style="background:${avColor(x.who)}">${esc(initials(x.who))}</div><div class="body"><b>${esc(x.who)}</b> <span class="src">${x.source==='whatsapp'?'WhatsApp':'Gmail'}</span><div>${esc(x.summary)}</div>
+    <div class="meta">${x.date?`<span class="chip">${esc(nice(x.date)||x.date)}</span>`:''}${u?`<a class="chip mail" href="${esc(u)}" target="_blank" rel="noopener">Open email</a>`:''}<button class="chip" type="button" data-wtodo="${i}">Make it a to-do</button><button class="chip" type="button" data-wdone="${i}">Replied</button></div></div></div>`}).join(''):'<p class="empty">Nothing waiting. Check Gmail or import a WhatsApp chat to find replies you owe.</p>');
+  const bd=upcomingBirthdays(45);
+  $('pBdays').innerHTML=bd.length?`<h2>Upcoming birthdays</h2><div class="card">${bd.map(b=>`<div class="ev"><span class="tm">${esc(b.days===0?'Today':b.days===1?'Tomorrow':'in '+b.days+'d')}</span><span>${esc(b.name)} <span class="saved">· ${esc(parseYmd(b.date).toLocaleDateString(undefined,{day:'numeric',month:'long'}))}</span></span></div>`).join('')}</div>`:'';
+  const cu=[...S.people.values()].filter(catchDue);
+  $('pCatch').innerHTML=cu.length?`<h2>Time to catch up</h2>${cu.map(p=>`<div class="wait"><div class="av" style="background:${avColor(p.name)}">${esc(initials(p.name))}</div><div class="body"><b>${esc(p.name)}</b><div class="saved">${esc(ago(p.lastContact))}</div></div><button class="btn alt sm" type="button" data-plog="${esc(p.id)}">Talked today</button></div>`).join('')}`:'';
+  $('pToday').innerHTML='';
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#pList'))return;
+  const q=$('pSearch').value.trim().toLowerCase();
+  const ppl=[...S.people.values()].filter(p=>!q||p.name.toLowerCase().includes(q)||(p.email||'').toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+  const todos=[...S.todos.values()];
+  $('pList').innerHTML=ppl.length?ppl.map(p=>{const pt=todos.filter(x=>x.person===p.id&&!x.done);const bd=validMD(p.birthday);
+    return `<details class="person" data-pid="${esc(p.id)}"${openPerson===p.id?' open':''}><summary><div class="av" style="background:${avColor(p.name)}">${esc(initials(p.name))}</div><div style="flex:1"><b>${esc(p.name)}</b><div class="saved">${esc(p.tag||'')}${p.tag?' · ':''}${esc(ago(p.lastContact))}${pt.length?' · '+pt.length+' to-do'+(pt.length>1?'s':''):''}${bd?' · Birthday '+esc(parseYmd(nextBday(bd)).toLocaleDateString(undefined,{day:'numeric',month:'short'})):''}</div></div>${catchDue(p)?'<span class="chip late">Catch up</span>':''}</summary>
+    <div class="pb">
+      <ul class="list">${pt.map(todoRow).join('')}</ul>
+      <form class="add" data-ptodo="${esc(p.id)}" style="margin-top:8px"><input type="text" placeholder="To-do for ${esc(p.name)}" aria-label="New to-do for ${esc(p.name)}"><button class="btn sm" type="submit">Add</button></form>
+      <div class="row" style="margin-top:6px"><button class="btn alt sm" type="button" data-plog="${esc(p.id)}">Talked today</button>${p.email?`<a class="btn alt sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://mail.google.com/mail/?view=cm&to=${encodeURIComponent(p.email)}" target="_blank" rel="noopener">Email</a>`:''}${p.phone?`<a class="btn alt sm" style="display:inline-flex;align-items:center;text-decoration:none" href="https://wa.me/${esc(String(p.phone).replace(/\D/g,''))}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>
+      <label>Relationship<select data-pf="tag">${['Family','Friend','Partner','Work','Other'].map(o=>`<option${p.tag===o?' selected':''}>${o}</option>`).join('')}</select></label>
+      <label>Keep in touch<select data-pf="cadence">${[[0,'No reminder'],[7,'Every week'],[14,'Every 2 weeks'],[30,'Every month'],[90,'Every 3 months']].map(([v,l])=>`<option value="${v}"${Number(p.cadence||0)===v?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label>Birthday<input type="date" data-pf="birthday" value="${bd?'2000-'+bd:''}"></label>
+      <label>Email<input type="text" data-pf="email" value="${esc(p.email||'')}" inputmode="email"></label>
+      <label>Phone (for WhatsApp)<input type="text" data-pf="phone" value="${esc(p.phone||'')}" inputmode="tel"></label>
+      <label>Notes (kids' names, what they're up to, gift ideas)<textarea data-pf="notes" rows="3">${esc(p.notes||'')}</textarea></label>
+      <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn alt sm" type="button" data-pdel="${esc(p.id)}">Delete person</button></div>
+    </div></details>`}).join(''):`<p class="empty">${q?'No one matches.':'Add the people who matter, or import birthdays from your calendar to get started.'}</p>`;
+}
+$('pSearch').addEventListener('input',()=>{openPerson=null;render()});
+$('pForm').addEventListener('submit',e=>{e.preventDefault();const v=$('pName').value.trim();if(!v)return;$('pName').value='';const p=newPerson(v);openPerson=p.id;put('people',p);toast('Added '+p.name,[{kind:'people',id:p.id,prev:null}])});
+$('pList').addEventListener('toggle',e=>{const d=e.target.closest('details[data-pid]');if(d&&d.open)openPerson=d.dataset.pid;else if(d&&openPerson===d.dataset.pid)openPerson=null},true);
+$('pList').addEventListener('change',e=>{const f=e.target.dataset.pf;if(!f)return;const p=S.people.get(e.target.closest('[data-pid]').dataset.pid);if(!p)return;let v=e.target.value;
+  if(f==='cadence')v=Number(v)||0;if(f==='birthday')v=validDate(v)?v.slice(5):null;if(typeof v==='string')v=v.slice(0,f==='notes'?2000:120);
+  const ae=document.activeElement;if(ae&&ae.blur&&f!=='notes')ae.blur();put('people',{...p,[f]:v})});
+$('pList').addEventListener('submit',e=>{const f=e.target.closest('[data-ptodo]');if(!f)return;e.preventDefault();const i=f.querySelector('input');const v=i.value.trim();if(!v)return;i.value='';const t=newTodo(v);t.person=f.dataset.ptodo;put('todos',t);toast('Added: '+v,[{kind:'todos',id:t.id,prev:null}])});
+document.addEventListener('click',e=>{
+  const lg=e.target.closest('[data-plog]');if(lg){const p=S.people.get(lg.dataset.plog);if(p){const prev={...p};put('people',{...p,lastContact:todayStr()});toast('Logged a catch-up with '+p.name,[{kind:'people',prev}])}}
+  const dl=e.target.closest('[data-pdel]');if(dl){const p=S.people.get(dl.dataset.pdel);if(p){const prev={...p};del('people',p.id);toast('Deleted '+p.name,[{kind:'people',prev}])}}
+  const wd=e.target.closest('[data-wdone]'),wt=e.target.closest('[data-wtodo]');
+  if(wd||wt){const i=Number((wd||wt).dataset.wdone??(wd||wt).dataset.wtodo);const x=(S.meta.waiting||[])[i];if(!x)return;
+    S.meta.waiting=S.meta.waiting.filter((_,k)=>k!==i);S.meta.waitDone=[x.key,...(S.meta.waitDone||[])].slice(0,400);
+    if(x.personId&&S.people.get(x.personId)&&wd)put('people',{...S.people.get(x.personId),lastContact:todayStr()});
+    if(wt){const t=newTodo('Reply to '+x.who+': '+x.summary,{source:x.source==='whatsapp'?'manual':'email',url:x.url,from:x.who});t.person=x.personId||null;put('todos',t);toast('Added to your to-dos')}
+    saveMeta();render()}
+});
+// birthdays from Google Calendar
+$('pBday').addEventListener('click',async()=>{if(!mcp){pMsg('Sign in with Google to use your calendar.',true);return}
+  const b=$('pBday');b.disabled=true;b.textContent='Reading your calendar…';pMsg('');
+  try{const t=todayStr();const base={startTime:t+'T00:00:00',endTime:addDays(t,366)+'T00:00:00',pageSize:250};
+    const calls=[mcp.callTool('Google Calendar','list_events',{...base,eventType:['BIRTHDAY']}),mcp.callTool('Google Calendar','list_events',{...base,fullText:'birthday'})];
+    const res=await Promise.allSettled(calls);if(res.every(r=>r.status==='rejected'))throw res[0].reason;
+    const evs=res.flatMap(r=>r.status==='fulfilled'?(r.value?.payload?.events||[]):[]);
+    const found=new Map();
+    for(const e of evs){const d=validDate(e?.start?.date||(e?.start?.dateTime||'').slice(0,10));if(!d)continue;
+      let n=String(e.summary||'').replace(/[’']s\s+birthday/i,'').replace(/\b(happy\s+)?(birthday|bday|b-day|anniversaire|cumpleaños)\b(\s+(de|of))?/ig,'').replace(/[🎂🎉🎈]/gu,'').trim();
+      if(!n||n.length>60)continue;found.set(n.toLowerCase(),{name:n,md:d.slice(5)})}
+    let added=0,updated=0;const undo=[];
+    for(const {name,md} of found.values()){const p=findPerson(name);
+      if(p){if(p.birthday!==md){undo.push({kind:'people',prev:{...p}});put('people',{...p,birthday:md});updated++}}
+      else{const n=newPerson(name,{birthday:md});put('people',n);undo.push({kind:'people',id:n.id,prev:null});added++}}
+    pMsg(found.size?`Found ${found.size} birthdays: ${added} new people added, ${updated} updated.`:'No birthdays found in the next year of your calendar. Turn on the Birthdays calendar in Google Calendar settings, then try again.');
+    if(undo.length)toast(`Imported ${found.size} birthdays`,undo)}
+  catch(e){pMsg(mcpErr(e,'Google Calendar'),true)}
+  finally{b.disabled=false;b.textContent='Import birthdays from Calendar'}});
+// emails waiting for a reply
+$('pMail').addEventListener('click',async()=>{if(!mcp||!sample){pMsg('Sign in with Google and set up the AI key to use this.',true);return}
+  const b=$('pMail');b.disabled=true;b.textContent='Checking Gmail…';pMsg('');
+  try{const sent=await mcp.callTool('Gmail','search_threads',{query:'in:sent',pageSize:1,view:'THREAD_VIEW_SUMMARY'});
+    const me=String(sent?.payload?.threads?.[0]?.messages?.[0]?.sender||'').toLowerCase();
+    const r=await mcp.callTool('Gmail','search_threads',{query:'in:inbox newer_than:21d -category:promotions -category:social -category:updates -category:forums',pageSize:40,view:'THREAD_VIEW_SUMMARY'});
+    const done=new Set(S.meta.waitDone||[]);
+    const th=(r?.payload?.threads||[]).map(t=>{const m=(t.messages||[])[0]||{};const who=(m.addressDisplayNames||[]).find(a=>a.emailAddress===m.sender);return{threadId:String(t.id),sender:String(m.sender||'').toLowerCase(),who:String(who?.displayName||m.sender||'').slice(0,80),subject:String(m.subject||'').slice(0,200),snippet:String(m.snippet||'').slice(0,400),date:String(m.date||'').slice(0,10),url:safeUrl(t.viewUrl),count:t.messageCount||1}})
+      .filter(t=>t.sender&&t.sender!==me&&!done.has('g:'+t.threadId));
+    if(!th.length){pMsg('You\'re all caught up on email.');return}
+    const out=await sample.json(`These are the latest messages in recent inbox email threads where the last message came from someone else. Pick ONLY the ones written by a real person (friend, family, colleague, landlord, agent) who is waiting for a personal reply from the reader. Skip automated mail, notifications, newsletters, receipts and mass emails. Return ONLY JSON {"waiting":[{"threadId":"...","who":"first name or name","summary":"what they need, 4-10 words"}]}.
+Threads: ${JSON.stringify(th.map(({url,sender,...x})=>({...x,senderEmail:sender})))}`,{modelTier:'default'});
+    const byId=new Map(th.map(t=>[t.threadId,t]));
+    const items=(out?.waiting||[]).filter(x=>x&&byId.has(String(x.threadId))).slice(0,30).map(x=>{const t=byId.get(String(x.threadId));const p=[...S.people.values()].find(p=>p.email&&p.email.toLowerCase()===t.sender)||findPerson(t.who);
+      return{key:'g:'+t.threadId,source:'gmail',who:String(x.who||t.who).slice(0,60),summary:String(x.summary||t.subject).slice(0,160),date:t.date,url:t.url,personId:p?.id||null,email:t.sender}});
+    S.meta.waiting=[...items,...(S.meta.waiting||[]).filter(w=>w.source!=='gmail')].slice(0,60);saveMeta();render();
+    pMsg(items.length?`${items.length} email${items.length>1?'s':''} waiting for your reply.`:'No personal emails waiting for a reply.')}
+  catch(e){pMsg(e?.code==='rate_limited'?'Too many requests. Try again shortly.':mcpErr(e),true)}
+  finally{b.disabled=false;b.textContent='Find emails I owe a reply'}});
+// WhatsApp export import
+function loadJSZip(){return new Promise((res,rej)=>{if(window.JSZip)return res(window.JSZip);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=()=>res(window.JSZip);s.onerror=rej;document.head.appendChild(s)})}
+$('pWa').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  if(!sample){pMsg('Reading chats needs the AI key to be set up.',true);return}
+  pMsg('Reading the chat…');
+  try{let text='';
+    if(/\.zip$/i.test(f.name)||f.type.includes('zip')){const Z=await loadJSZip();const z=await Z.loadAsync(f);const tf=Object.values(z.files).find(x=>/\.txt$/i.test(x.name));if(!tf)throw{code:'no_txt'};text=await tf.async('string')}
+    else text=await f.text();
+    const lines=text.split(/\r?\n/).filter(Boolean);const tail=lines.slice(-400).join('\n').slice(-30000);
+    const chatName=f.name.replace(/^WhatsApp Chat (with|-)\s*/i,'').replace(/\.(txt|zip)$/i,'').trim();
+    const out=await sample.json(`This is the end of an exported WhatsApp chat${chatName?' named "'+chatName+'"':''}. The person who exported it is the app user${S.meta.waName?', who appears as "'+S.meta.waName+'"':''}; if unsure, they are the participant who is NOT the chat name. Today is ${todayStr()}.
+Work out: (1) is the other person (or group) waiting for a reply from the user, and what about; (2) anything the user promised to do ("I'll send you…", "let's book…"), as to-dos; (3) the date of the last message, and the user's own display name.
+Return ONLY JSON {"contact":"name of the other person or group","me":"user's display name","lastDate":"YYYY-MM-DD","waiting":[{"summary":"4-10 words"}],"todos":[{"text":"short imperative","due":"YYYY-MM-DD or null"}]}.
+Chat:
+${tail}`,{modelTier:'default'});
+    const who=String(out?.contact||chatName||'WhatsApp contact').slice(0,60);
+    if(out?.me&&!S.meta.waName)S.meta.waName=String(out.me).slice(0,60);
+    let p=findPerson(who);const undo=[];
+    if(!p){p=newPerson(who);put('people',p);undo.push({kind:'people',id:p.id,prev:null})}
+    const ld=validDate(out?.lastDate);if(ld&&(!p.lastContact||ld>p.lastContact)){undo.push({kind:'people',prev:{...S.people.get(p.id)}});put('people',{...S.people.get(p.id),lastContact:ld})}
+    const ws=(out?.waiting||[]).filter(x=>x&&x.summary).slice(0,5).map((x,i)=>({key:'w:'+p.id+':'+Date.now()+':'+i,source:'whatsapp',who,summary:String(x.summary).slice(0,160),date:ld,url:null,personId:p.id}));
+    S.meta.waiting=[...ws,...(S.meta.waiting||[]).filter(w=>!(w.source==='whatsapp'&&w.personId===p.id))].slice(0,60);
+    const td=(out?.todos||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,10);
+    for(const x of td){const t=newTodo(x.text,x);t.person=p.id;put('todos',t);undo.push({kind:'todos',id:t.id,prev:null})}
+    saveMeta();openPerson=p.id;render();
+    pMsg(`${esc(who)}: ${ws.length?ws.length+' thing'+(ws.length>1?'s':'')+' waiting on you':'nothing waiting on you'}${td.length?', '+td.length+' to-do'+(td.length>1?'s':'')+' added':''}.`);
+    if(undo.length)toast('Imported chat with '+who,undo)}
+  catch(err){pMsg(err?.code==='no_txt'?'That zip has no chat text file in it. Export the chat again "without media".':'Couldn\'t read that chat ('+esc(err?.code||'error')+').',true)}});
+
+/* ---------- server connection ---------- */
+let ME=null;
+async function api(path,opt={}){
+  const r=await fetch(path,{credentials:'same-origin',method:opt.method||'GET',headers:opt.body?{'Content-Type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||r.statusText),{code:j.code||(r.status===401?'needs_reauth':'http_'+r.status),status:r.status,message:j.error||r.statusText});
+  return j}
+const remote={
+  collection:k=>({doc:id=>({set:o=>api('/api/data',{method:'POST',body:{kind:k,obj:o}}),delete:()=>api('/api/data?kind='+encodeURIComponent(k)+'&id='+encodeURIComponent(id),{method:'DELETE'})})}),
+  set:m=>api('/api/data',{method:'PUT',body:{meta:m}})};
+const MCP={callTool:async(server,tool,input={})=>{
+  if(server==='Gmail'&&tool==='search_threads')return{payload:await api('/api/gmail',{method:'POST',body:{query:input.query||'',pageSize:input.pageSize||20}})};
+  if(server==='Google Calendar'&&tool==='list_events'){
+    const iso=s=>new Date(s).toISOString();
+    const types=Array.isArray(input.eventType)?input.eventType.map(x=>({BIRTHDAY:'birthday',DEFAULT:'default',FROM_GMAIL:'fromGmail'}[x]||'default')):undefined;
+    return{payload:await api('/api/calendar',{method:'POST',body:{timeMin:iso(input.startTime||new Date()),timeMax:iso(input.endTime||Date.now()+7*864e5),eventTypes:types,q:input.fullText}})}}
+  throw{code:'bad_request',message:'Unknown service'}}};
+async function shrinkImage(f){
+  try{const bmp=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    return{media_type:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]}}
+  catch(e){const b=await f.arrayBuffer();let s='';const u=new Uint8Array(b);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{media_type:f.type||'image/jpeg',data:btoa(s)}}}
+const SAMPLE={json:async(prompt,opts={})=>{const image=opts.images?.[0]?await shrinkImage(opts.images[0]):undefined;return(await api('/api/ai',{method:'POST',body:{prompt,tier:opts.modelTier,image}})).json},limits:async()=>({images:true})};
+function makeDict(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let rec=null,cb={p:()=>{},f:()=>{},s:()=>{}};
+  return{
+    onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    start(){return new Promise((res,rej)=>{
+      rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-GB';
+      let ok=false;
+      rec.onstart=()=>{ok=true;cb.s({state:'listening'});res()};
+      rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cb.f({text:r[0].transcript.trim()});else interim+=r[0].transcript}if(interim)cb.p({text:interim})};
+      rec.onerror=e=>{if(!ok)rej({code:e.error==='not-allowed'||e.error==='service-not-allowed'?'not_granted':'dismissed'})};
+      rec.onend=()=>{cb.s({state:'idle',reason:'stopped'})};
+      try{rec.start()}catch(err){rej({code:'dismissed'})}})},
+    stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
+const CACHE_KEY='murmur-cache-v1';
+function cacheSave(){try{LS&&LS.setItem(CACHE_KEY,JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],people:[...S.people.values()],meta:S.meta,sports:SP}))}catch(e){}}
+function cacheLoad(){try{const o=JSON.parse(LS?.getItem(CACHE_KEY)||'null');if(!o)return false;for(const k of KINDS)S[k]=new Map((o[k]||[]).map(x=>[x.id,x]));Object.assign(S.meta,o.meta||{});if(o.sports)SP=o.sports;return true}catch(e){return false}}
+const META_DEFAULTS=()=>({suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''});
+async function loadAll(){const d=await api('/api/data');for(const k of KINDS)S[k]=new Map((d[k]||[]).map(x=>[x.id,x]));S.meta=Object.assign(META_DEFAULTS(),d.meta||{});cacheSave()}
+function showSignIn(){const q=new URLSearchParams(location.search).get('signin');
+  $('signin').hidden=false;$('siErr').textContent=q==='notallowed'?'This Google account isn\'t allowed to use this Murmur.':q?'Sign-in didn\'t finish. Try again.':''}
+
+/* ---------- sports ---------- */
+let SP=null,spLoading=false,spErr='';
+const ord=n=>n==null?'':n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+const fmtWhen=iso=>{const d=new Date(iso);if(isNaN(d))return'';return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+const fmtDay=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
+const img=(u,cls)=>safeUrl(u)?`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="${cls} ph"></span>`;
+async function loadSports(force){if(spLoading)return;spLoading=true;spErr='';render();
+  try{SP=await api('/api/sports'+(force?'?refresh=1':''));cacheSave()}catch(e){spErr=e.message||'Couldn\'t load sports.'}
+  spLoading=false;render()}
+function renderSports(){
+  if(!SP&&!spLoading&&!spErr){loadSports(false);}
+  $('spMeta').textContent=spLoading?'Updating…':SP?'Updated '+new Date(SP.updatedAt).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+  $('spErr').innerHTML=spErr?`<div class="note err">${esc(spErr)}</div>`:'';
+  if(!SP){$('spTeams').innerHTML=spLoading?'<p class="empty">Loading your teams…</p>':'';return}
+  const open=new Set([...document.querySelectorAll('#spTeams details[open]')].map(d=>d.dataset.k));
+  $('spTeams').innerHTML=SP.teams.map(t=>{
+    if(t.error&&!t.position&&!t.last)return `<div class="card team"><div class="th"><span class="tlogo ph"></span><div><b>${esc(t.name)}</b><div class="saved">${esc(t.error)}</div></div></div></div>`;
+    const basket=t.kind==='basketball';
+    const pos=t.position?`${ord(t.position)} in ${esc(t.group||t.league)}`:esc(t.league);
+    const sub=[pos,basket?(t.record||''):(t.points!=null?t.points+' pts':'')].filter(Boolean).join(' · ');
+    const dots=(t.form||[]).map(r=>`<i class="fd ${r}" title="${r==='W'?'Win':r==='L'?'Loss':'Draw'}">${r}</i>`).join('');
+    const L=t.last,N=t.next;
+    const last=L?`<div class="gm"><span class="lbl">Last</span><span class="res ${L.result}">${L.result}</span><span class="gt">${esc(L.us)}–${esc(L.them)} ${L.home?'vs':'at'} ${esc(L.opponent)}</span><span class="saved">${esc(fmtDay(L.date))}</span></div>`:'';
+    const next=N?`<div class="gm"><span class="lbl">Next</span>${img(N.opponentLogo,'olog')}<span class="gt">${N.home?'vs':'at'} ${esc(N.opponent)}</span><span class="saved">${esc(fmtWhen(N.date))}</span></div>`:'<div class="gm"><span class="lbl">Next</span><span class="saved">No fixture scheduled yet</span></div>';
+    const cols=basket?[['W','w'],['L','l'],['PCT','pct'],['GB','gb']]:[['P','played'],['W','w'],['D','d'],['L','l'],['Pts','pts']];
+    const fmt=(k,v)=>v==null?'':k==='pct'?Number(v).toFixed(3).replace(/^0/,''):esc(v);
+    const table=(t.table||[]).length?`<table class="tbl"><thead><tr><th>#</th><th class="tn">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${t.table.map(r=>`<tr class="${r.team&&(t.name||'').includes(r.team)||r.pos===t.position?'me':''}"><td>${r.pos}</td><td class="tn">${esc(r.team)}</td>${cols.map(c=>`<td>${fmt(c[1],r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:'<p class="empty">Table not available.</p>';
+    const ld=(SP.leaders||{})[t.key]||{};
+    const lst=(title,a)=>`<div><h4>${title}</h4>${(a||[]).length?`<ol class="ldr">${a.slice(0,3).map(p=>`<li><span>${esc(p.name)}</span><b>${esc(p.value)}</b></li>`).join('')}</ol>`:'<p class="saved">Not available yet</p>'}</div>`;
+    const leaders=`<div class="ldrs">${lst(basket?'Points':t.kind==='rugby'?'Top points':'Top scorers',ld.scorers)}${lst(t.kind==='rugby'?'Top try scorers':'Assists',ld.assists)}</div>`;
+    const recent=(t.recent||[]).length?`<h4>Recent results</h4>${t.recent.map(g=>`<div class="gm"><span class="res ${g.result}">${g.result}</span><span class="gt">${esc(g.us)}–${esc(g.them)} ${g.home?'vs':'at'} ${esc(g.opponent)}</span><span class="saved">${esc(fmtDay(g.date))}</span></div>`).join('')}`:'';
+    return `<div class="card team"><div class="th">${img(t.logo,'tlogo')}<div style="flex:1"><b>${esc(t.name)}</b><div class="saved">${sub}${t.stale?' · not refreshed today':''}</div></div>${t.position?`<div class="pos">${t.position}</div>`:''}</div>
+      <div class="form">${dots||'<span class="saved">No results yet</span>'}</div>${last}${next}
+      <details data-k="${esc(t.key)}"${open.has(t.key)?' open':''}><summary>Table and top players</summary>${leaders}${recent}<h4>${esc(t.group||t.league)}</h4><div class="scroll">${table}</div></details></div>`}).join('');
+}
+
+/* ---------- settings ---------- */
+const urlB64=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
+const setMsg=(h,err)=>$('stMsg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:'';
+function renderSettings(){
+  $('stWho').textContent=ME?ME.email:'';
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('stInstall').hidden=!!standalone;
+  $('stInstallTxt').textContent=ios?'In Safari, tap the Share button, then Add to Home Screen. Open Murmur from your Home Screen to turn on notifications.':'In Chrome or Edge, use the install icon in the address bar (or the menu › Install Murmur).';
+  const perm=typeof Notification!=='undefined'?Notification.permission:'unsupported';
+  $('stPushState').textContent=perm==='granted'?'On. You\'ll get your morning summary at about 7:00.':perm==='denied'?'Blocked in your device settings.':(ios&&!standalone)?'Add Murmur to your Home Screen first.':'Off';
+}
+$('stPush').addEventListener('click',async()=>{
+  try{
+    if(!ME?.vapidPublicKey)throw new Error('Notifications aren\'t set up on the server yet (VAPID keys).');
+    if(!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('This browser can\'t receive notifications here. On iPhone, open Murmur from your Home Screen.');
+    const p=await Notification.requestPermission();if(p!=='granted')throw new Error('Notifications weren\'t allowed.');
+    const reg=await navigator.serviceWorker.ready;
+    const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64(ME.vapidPublicKey)});
+    await api('/api/push/subscribe',{method:'POST',body:{subscription:sub.toJSON()}});
+    setMsg('Morning notifications are on.');render()}
+  catch(e){setMsg(esc(e.message||'Couldn\'t turn on notifications.'),true)}});
+$('stTest').addEventListener('click',async()=>{try{const r=await api('/api/push/test',{method:'POST'});setMsg(r.sent?'Sent. It should arrive in a few seconds.':'No device is set up for notifications yet. Turn them on first.',!r.sent)}catch(e){setMsg(esc(e.message),true)}});
+$('spRefresh').addEventListener('click',()=>loadSports(true));
+
+/* ---------- boot ---------- */
+const hadCache=cacheLoad();
+if(hadCache)S.ready=true;
+render();
+(async()=>{
+  try{ME=await api('/api/me')}
+  catch(e){if(e.status===401){showSignIn();return}banner(hadCache?'Can\'t reach the server. Showing your last saved copy.':'Can\'t reach the server. Check your connection and reload.',true);return}
+  base=remote;mcp=MCP;sample=ME.ai?SAMPLE:null;photoOK=!!sample;dict=makeDict();if(dict)wireDict();
+  try{await loadAll()}catch(e){banner('Couldn\'t load your data ('+esc(e.message)+').',true)}
+  S.ready=true;render();afterLoad();
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!editing&&!jDirty)loadAll().then(render).catch(()=>{})});
+})();
+function afterLoad(){if(mcp&&S.meta.calOn)loadCal(false);if(mcp&&S.meta.autoScan&&S.meta.scanGranted&&Date.now()-(S.meta.lastScan||0)>3600e3)scan(true)}
+setInterval(()=>{const a=document.activeElement?.tagName;if(!editing&&a!=='TEXTAREA'&&a!=='INPUT'&&a!=='SELECT')render()},60000);
+}
+</script>
+</body>
+</html>
