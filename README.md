@@ -42,4 +42,5 @@ The morning summary is sent at 07:00 UTC, which is 7:00 in London in winter and 
 ## Notes
 
 - **WhatsApp** has no official API for personal accounts. Export a chat (*Chat → Export chat → Without media*) and import the file under Relationships. Murmur flags what's waiting on you and pulls out promises as to-dos.
+- **Reply suggestions.** Tap *Suggest a reply* on anything waiting on you or on an email to-do, *Write a wish* next to a birthday, or paste any message under *Reply to any message*. Pick a tone, then tap Copy (or Open in WhatsApp when the person has a phone number) and paste it into the conversation. Nothing is ever sent for you.
 - **Costs.** Vercel Hobby and Upstash's free plan cover personal use. Claude is billed per use on your Anthropic account. Each voice command or plan costs about a cent or two, and the daily sports lookup costs about ten cents.

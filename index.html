@@ -265,6 +265,21 @@ ul.list>.todo:last-child{border-bottom:0}
 .sibox p{color:var(--soft)}
 header{padding-inline:0}header .wrap{padding-inline:20px}
 @media(max-width:520px){header .wrap{padding-inline:14px}:root{--rw:54px}nav a{width:42px;height:42px}header{padding-inline:14px}main{padding-inline:14px}.stats{gap:6px}.stats>div{padding:8px}.stats b{font-size:22px}.stats span{font-size:12px}h1{font-size:30px}}
+/* ===== Reply drafts sheet ===== */
+#draftDlg{border:0;padding:0;margin:auto auto 0;width:min(640px,100%);max-height:88vh;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 -8px 40px rgb(0 0 0/.25)}
+@media(min-width:700px){#draftDlg{margin:auto;border-radius:16px}}
+#draftDlg::backdrop{background:rgb(0 0 0/.35)}
+#draftDlg .dh{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:8px;padding:14px 16px 8px;z-index:1}
+#draftDlg .dh h2{margin:0;font-size:19px;flex:1}
+#draftDlg .db{padding:0 16px calc(16px + env(safe-area-inset-bottom))}
+#draftDlg .ctx{font-size:14px;color:var(--soft);background:var(--card);border-radius:12px;padding:10px 12px;white-space:pre-wrap;max-height:140px;overflow:auto}
+#draftDlg .tones{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#draftDlg .tones button[aria-pressed=true]{background:var(--tint);color:#fff}
+#draftDlg .dr{background:var(--card);border-radius:12px;padding:12px;margin-top:10px}
+#draftDlg .dr textarea{width:100%;min-height:90px;border:0;background:transparent;color:inherit;font:inherit;resize:vertical;padding:0}
+#draftDlg .dr .row{margin-top:6px}
+#draftDlg .x{background:var(--fill);border:0;border-radius:50%;width:32px;height:32px;font-size:18px;color:var(--soft);cursor:pointer}
+#draftPaste textarea{width:100%;min-height:70px}
 </style>
 </head>
 <body>
@@ -370,6 +385,11 @@ header{padding-inline:0}header .wrap{padding-inline:20px}
     </div>
     <p class="hint">WhatsApp: open a chat, tap the name, then Export chat (without media), and pick the file here.</p>
     <div id="pMsg"></div>
+    <details class="card" id="draftPaste"><summary><b>Reply to any message</b> <span class="saved">· paste what they sent, get replies to copy</span></summary>
+      <label class="saved" style="display:block;margin-top:8px">Who is it from? <input id="dpWho" placeholder="Name (optional)" style="width:100%;margin-top:3px"></label>
+      <label class="saved" style="display:block;margin-top:8px">Their message <textarea id="dpText" placeholder="Paste the message or the end of the conversation here"></textarea></label>
+      <div class="row"><button class="btn sm" type="button" id="dpGo">Suggest replies</button></div>
+    </details>
     <div id="pToday"></div>
     <div id="pWaiting"></div>
     <div id="pBdays"></div>
@@ -419,6 +439,14 @@ header{padding-inline:0}header .wrap{padding-inline:20px}
 </div></div>
 
 <div id="signin" hidden><div class="sibox"><div class="appicon">m</div><h1>Murmur</h1><p>Your journal, to-dos, people and teams in one place.</p><a class="btn" href="/api/auth/login" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;width:100%">Sign in with Google</a><p class="saved" id="siErr"></p></div></div>
+
+<dialog id="draftDlg" aria-labelledby="dTitle"><div class="dh"><h2 id="dTitle">Reply</h2><button class="x" type="button" id="dClose" aria-label="Close">×</button></div>
+<div class="db"><div class="ctx" id="dCtx"></div>
+<div class="tones" id="dTones" role="group" aria-label="Tone"></div>
+<div class="row" style="gap:8px;align-items:center"><select id="dLang" aria-label="Language"><option value="">Same language as them</option><option>English</option><option>French</option><option>Spanish</option><option>Italian</option></select>
+<input id="dExtra" placeholder="Anything to include? e.g. free Friday" style="flex:1;min-width:140px"></div>
+<div class="row" style="margin-top:10px"><button class="btn" type="button" id="dGo">Suggest replies</button><span class="saved" id="dStat"></span></div>
+<div id="dOut"></div><div class="row" id="dActs" style="margin-top:12px"></div></div></dialog>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button></div>
 
@@ -559,7 +587,7 @@ function renderToday(all,open,rt){
     cal.state==='loading'?'<p class="hint">Loading your calendar…</p>':
     cal.state==='error'?`<div class="note err">${cal.msg} <button class="btn alt sm" type="button" data-cal="1">Try again</button></div>`:
     (mcp?`<div class="row" style="margin-top:12px"><button class="btn alt sm" type="button" data-cal="1">Show my Google Calendar</button><span class="hint" style="margin:0">See today's events next to your to-dos.</span></div>`:'');
-  const bw=upcomingBirthdays(7);$('routToday').innerHTML=(bw.length?`<div class="card plan"><b>Birthdays this week</b>${bw.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))}</div>`).join('')}</div>`:'')+(rt.length?`<h2>Routines</h2><ul class="list">${rt.map(r=>routineRow(r,today)).join('')}</ul>`:'');
+  const bw=upcomingBirthdays(7);$('routToday').innerHTML=(bw.length?`<div class="card plan"><b>Birthdays this week</b>${bw.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))} <button class="chip mail" type="button" data-bwish="${esc(b.id)}">Write a wish</button></div>`).join('')}</div>`:'')+(rt.length?`<h2>Routines</h2><ul class="list">${rt.map(r=>routineRow(r,today)).join('')}</ul>`:'');
   if(editing)return;
   const top=open.filter(t=>t.focusDay===today),rest=open.filter(t=>t.focusDay!==today);
   $('top3').innerHTML=top.length?`<h2>Top ${top.length===1?'priority':top.length} for today</h2><ul class="list">${top.sort(sortT).map(todoRow).join('')}</ul>`:'';
@@ -609,7 +637,7 @@ function renderInbox(){
   $('suggs').innerHTML=sg.length?sg.map((s,i)=>{const u=safeUrl(s.url);return `<div class="card sugg"><div class="t">${esc(s.text)}</div>
     <div class="why">${esc(s.why||'')}${s.why?' · ':''}${esc(s.from||'')}: ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.subject||'open email')}</a>`:esc(s.subject||'')}</div>
     <div class="row">${s.due?`<span class="chip">${esc(nice(s.due))}</span>`:''}${s.priority==='high'?'<span class="chip high">Important</span>':''}
-    <button class="btn sm" data-sadd="${i}" type="button">Add to-do</button><button class="btn alt sm" data-sdis="${i}" type="button">Dismiss</button></div></div>`}).join(''):'<p class="empty">No suggestions waiting. Scan your inbox to look for new ones.</p>';
+    <button class="btn sm" data-sadd="${i}" type="button">Add to-do</button><button class="btn alt sm" data-sdraft="${i}" type="button">Suggest a reply</button><button class="btn alt sm" data-sdis="${i}" type="button">Dismiss</button></div></div>`}).join(''):'<p class="empty">No suggestions waiting. Scan your inbox to look for new ones.</p>';
   $('lastScan').textContent=S.meta.lastScan?'Last scanned '+new Date(S.meta.lastScan).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):'Not scanned yet';
   $('autoScan').checked=!!S.meta.autoScan;
 }
@@ -687,6 +715,66 @@ Pick the 3 (or fewer) to-dos that matter most today: overdue, due today, importa
   catch(e){toast(aiErr(e,'Couldn\'t plan right now'))}
   finally{b.disabled=false;b.textContent='Plan my day'}});
 
+/* ---------- reply drafts: birthday wishes and replies to copy ---------- */
+const TONES=[['warm','Warm'],['short','Short'],['casual','Casual'],['formal','Formal'],['funny','Funny']];
+let D=null;
+function threadIdOf(x){return x.threadId||(/#[a-z]+\/([A-Za-z0-9_-]+)$/.exec(x.url||'')||[])[1]||null}
+function waLink(p,text){const d=String(p?.phone||'').replace(/[^\d]/g,'');return d.length>=8?`https://wa.me/${d}?text=${encodeURIComponent(text)}`:null}
+function openDraft(o){D={tone:o.kind==='birthday'?'warm':'casual',drafts:[],...o};
+  $('dTitle').textContent=o.kind==='birthday'?'Birthday wish for '+o.who:'Reply to '+o.who;
+  $('dCtx').textContent=o.ctxLabel||'';$('dCtx').hidden=!o.ctxLabel;$('dExtra').value='';$('dOut').innerHTML='';$('dStat').textContent='';
+  renderDraftActs();renderTones();const dl=$('draftDlg');if(!dl.open)dl.showModal();
+  if(sample)genDrafts();else $('dStat').textContent='Suggestions need the AI key to be set up.'}
+function renderTones(){$('dTones').innerHTML=TONES.map(([k,l])=>`<button class="chip" type="button" data-tone="${k}" aria-pressed="${D.tone===k}">${l}</button>`).join('')}
+function renderDraftActs(){const a=[];const u=safeUrl(D.url);
+  if(u)a.push(`<a class="btn alt sm" href="${esc(u)}" target="_blank" rel="noopener" style="text-decoration:none">Open email</a>`);
+  if(D.waitIdx!=null)a.push(`<button class="btn alt sm" type="button" id="dReplied">Mark as replied</button>`);
+  $('dActs').innerHTML=a.join('')}
+async function genDrafts(){if(!D||!sample)return;const my=D;const b=$('dGo');b.disabled=true;$('dStat').textContent='Writing…';
+  try{if(my.threadId&&!my.thread&&mcp){try{my.thread=await api('/api/gmail',{method:'POST',body:{threadId:my.threadId}})}catch(e){my.thread=null}}
+    const p=my.personId?S.people.get(my.personId):null;
+    const conv=my.thread?my.thread.messages.map(m=>`${m.fromEmail===ME?.email?'ME':m.from} (${m.date.slice(0,10)}): ${m.text}`).join('\n---\n'):(my.ctx||'');
+    const channel=my.channel||(my.thread||my.source==='gmail'?'email':'chat');
+    const r=await sample.json(`You draft messages that ${ME?.name||'the user'} will copy and send themselves. Today is ${todayStr()}.
+Task: ${my.kind==='birthday'?`a birthday wish for ${my.who}${my.days===0?' (birthday is today)':my.days===1?' (birthday is tomorrow)':''}.`:`a reply to ${my.who}.${my.summary?' What they need: '+my.summary+'.':''}`}
+Channel: ${channel==='email'?'email. Start with a greeting, end with a short sign-off and the sender\'s first name. No subject line.':'a chat message (WhatsApp or text): natural, no greeting formula or sign-off, an emoji is fine if it fits the tone.'}
+${p?`About ${my.who}: relationship ${p.tag||'friend'}.${p.notes?' Notes: '+p.notes.slice(0,600):''}`:''}
+${my.thread?.subject?'Email subject: '+my.thread.subject:''}
+${conv?`Conversation so far (oldest first, ME is the user):\n${conv.slice(-6000)}`:''}
+Tone: ${my.tone}. ${$('dLang').value?'Write in '+$('dLang').value+'.':'Write in the language the conversation uses; if there is none, use the language of the notes, otherwise English.'}
+${$('dExtra').value.trim()?'Also include: '+$('dExtra').value.trim().slice(0,300):''}
+Answer the actual points they raised. Never invent facts, plans or commitments the user hasn't stated; where a detail is needed (a date, an answer), keep it open or ask, rather than making it up. No placeholders in brackets.
+Return ONLY JSON {"drafts":["...","...","..."]}: three clearly different options, ready to paste.`,{modelTier:'default'});
+    if(D!==my)return;
+    my.drafts=(Array.isArray(r?.drafts)?r.drafts:[]).filter(x=>typeof x==='string'&&x.trim()).slice(0,3).map(x=>x.trim());
+    $('dStat').textContent=my.drafts.length?'':'No suggestions came back. Try again.';renderDrafts()}
+  catch(e){if(D===my)$('dStat').textContent=aiErr(e,'Couldn\'t write suggestions')}
+  finally{b.disabled=false;b.textContent='Suggest again'}}
+function renderDrafts(){const p=D.personId?S.people.get(D.personId):null;
+  $('dOut').innerHTML=D.drafts.map((t,i)=>{const wa=D.channel!=='email'&&D.source!=='gmail'?waLink(p,t):null;
+    return `<div class="dr"><textarea data-di="${i}" aria-label="Suggestion ${i+1}">${esc(t)}</textarea><div class="row"><button class="btn sm" type="button" data-dcopy="${i}">Copy</button>${wa?`<a class="btn alt sm" style="text-decoration:none" href="${esc(wa)}" target="_blank" rel="noopener" data-dwa="${i}">Open in WhatsApp</a>`:''}</div></div>`}).join('')}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();return ok}}
+$('draftDlg').addEventListener('input',e=>{const ta=e.target.closest('[data-di]');if(ta&&D){D.drafts[Number(ta.dataset.di)]=ta.value;const a=$('dOut').querySelector(`[data-dwa="${ta.dataset.di}"]`);const u=waLink(S.people.get(D.personId),ta.value);if(a&&u)a.href=u}});
+$('draftDlg').addEventListener('click',async e=>{
+  if(e.target===$('draftDlg')||e.target.closest('#dClose')){$('draftDlg').close();return}
+  const tn=e.target.closest('[data-tone]');if(tn){D.tone=tn.dataset.tone;renderTones();genDrafts();return}
+  if(e.target.closest('#dGo')){genDrafts();return}
+  const c=e.target.closest('[data-dcopy]');if(c){const ok=await copyText(D.drafts[Number(c.dataset.dcopy)]||'');c.textContent=ok?'Copied':'Copy failed';setTimeout(()=>{c.textContent='Copy'},1600);
+    if(ok&&D.personId&&S.people.get(D.personId)){const p=S.people.get(D.personId);if(p.lastContact!==todayStr())put('people',{...p,lastContact:todayStr()})}return}
+  if(e.target.closest('#dReplied')){const i=D.waitIdx;const x=(S.meta.waiting||[])[i];if(x&&x.key===D.waitKey){S.meta.waiting=S.meta.waiting.filter((_,k)=>k!==i);S.meta.waitDone=[x.key,...(S.meta.waitDone||[])].slice(0,400);saveMeta();render()}$('draftDlg').close();toast('Marked as replied')}
+});
+$('dLang').addEventListener('change',()=>{if(D&&D.drafts.length)genDrafts()});
+document.addEventListener('click',e=>{
+  const w=e.target.closest('[data-wdraft]');if(w){const i=Number(w.dataset.wdraft);const x=(S.meta.waiting||[])[i];if(!x)return;
+    openDraft({kind:'reply',who:x.who,summary:x.summary,source:x.source,channel:x.source==='gmail'?'email':'chat',url:x.url,threadId:x.source==='gmail'?String(x.key||'').replace(/^g:/,''):null,ctx:x.ctx||'',personId:x.personId,waitIdx:i,waitKey:x.key,
+      ctxLabel:(x.source==='whatsapp'?'WhatsApp':'Email')+': '+x.summary+(x.source==='whatsapp'&&!x.ctx?'\nImport the chat again to give better suggestions.':'')});return}
+  const b=e.target.closest('[data-bwish]');if(b){const p=S.people.get(b.dataset.bwish);if(!p)return;const u=upcomingBirthdays(400).find(x=>x.id===p.id);
+    openDraft({kind:'birthday',who:p.name,personId:p.id,days:u?.days,channel:'chat',ctxLabel:p.notes?'Notes: '+p.notes.slice(0,200):''});return}
+  const sd=e.target.closest('[data-sdraft]');if(sd){const x=(S.meta.suggestions||[])[Number(sd.dataset.sdraft)];if(!x)return;const p=findPerson(x.from||'');
+    openDraft({kind:'reply',who:x.from||'them',summary:x.text,source:'gmail',channel:'email',url:x.url,threadId:threadIdOf(x),personId:p?.id||null,ctxLabel:(x.subject?x.subject+'\n':'')+x.text});return}
+});
+$('dpGo').addEventListener('click',()=>{const t=$('dpText').value.trim();if(!t){$('dpText').focus();return}const who=$('dpWho').value.trim()||'them';const p=who!=='them'?findPerson(who):null;
+  openDraft({kind:'reply',who,ctx:'THEM: '+t.slice(-6000),channel:'chat',personId:p?.id||null,ctxLabel:t.length>300?t.slice(0,300)+'…':t})});
 /* ---------- focus timer ---------- */
 let F=null;
 function startFocus(t){if(F)stopFocus(false);F={id:t.id,text:t.text,left:1500,run:true,spent:0};$('fText').textContent=t.text;$('focus').hidden=false;document.body.classList.add('focusing');F.iv=setInterval(tickF,1000);tickF(true)}
@@ -907,9 +995,9 @@ function renderPeople(){
   const t=todayStr();
   const w=(S.meta.waiting||[]);
   $('pWaiting').innerHTML=`<h2>Waiting on you${w.length?' ('+w.length+')':''}</h2>`+(w.length?w.map((x,i)=>{const u=safeUrl(x.url);return `<div class="wait"><div class="av" style="background:${avColor(x.who)}">${esc(initials(x.who))}</div><div class="body"><b>${esc(x.who)}</b> <span class="src">${x.source==='whatsapp'?'WhatsApp':'Gmail'}</span><div>${esc(x.summary)}</div>
-    <div class="meta">${x.date?`<span class="chip">${esc(nice(x.date)||x.date)}</span>`:''}${u?`<a class="chip mail" href="${esc(u)}" target="_blank" rel="noopener">Open email</a>`:''}<button class="chip" type="button" data-wtodo="${i}">Make it a to-do</button><button class="chip" type="button" data-wdone="${i}">Replied</button></div></div></div>`}).join(''):'<p class="empty">Nothing waiting. Check Gmail or import a WhatsApp chat to find replies you owe.</p>');
+    <div class="meta">${x.date?`<span class="chip">${esc(nice(x.date)||x.date)}</span>`:''}${u?`<a class="chip mail" href="${esc(u)}" target="_blank" rel="noopener">Open email</a>`:''}<button class="chip mail" type="button" data-wdraft="${i}">Suggest a reply</button><button class="chip" type="button" data-wtodo="${i}">Make it a to-do</button><button class="chip" type="button" data-wdone="${i}">Replied</button></div></div></div>`}).join(''):'<p class="empty">Nothing waiting. Check Gmail or import a WhatsApp chat to find replies you owe.</p>');
   const bd=upcomingBirthdays(45);
-  $('pBdays').innerHTML=bd.length?`<h2>Upcoming birthdays</h2><div class="card">${bd.map(b=>`<div class="ev"><span class="tm">${esc(b.days===0?'Today':b.days===1?'Tomorrow':'in '+b.days+'d')}</span><span>${esc(b.name)} <span class="saved">· ${esc(parseYmd(b.date).toLocaleDateString(undefined,{day:'numeric',month:'long'}))}</span></span></div>`).join('')}</div>`:'';
+  $('pBdays').innerHTML=bd.length?`<h2>Upcoming birthdays</h2><div class="card">${bd.map(b=>`<div class="ev"><span class="tm">${esc(b.days===0?'Today':b.days===1?'Tomorrow':'in '+b.days+'d')}</span><span style="flex:1">${esc(b.name)} <span class="saved">· ${esc(parseYmd(b.date).toLocaleDateString(undefined,{day:'numeric',month:'long'}))}</span></span><button class="chip mail" type="button" data-bwish="${esc(b.id)}">Write a wish</button></div>`).join('')}</div>`:'';
   const cu=[...S.people.values()].filter(catchDue);
   $('pCatch').innerHTML=cu.length?`<h2>Time to catch up</h2>${cu.map(p=>`<div class="wait"><div class="av" style="background:${avColor(p.name)}">${esc(initials(p.name))}</div><div class="body"><b>${esc(p.name)}</b><div class="saved">${esc(ago(p.lastContact))}</div></div><button class="btn alt sm" type="button" data-plog="${esc(p.id)}">Talked today</button></div>`).join('')}`:'';
   $('pToday').innerHTML='';
@@ -1007,7 +1095,7 @@ ${tail}`,{modelTier:'default'});
     let p=findPerson(who);const undo=[];
     if(!p){p=newPerson(who);put('people',p);undo.push({kind:'people',id:p.id,prev:null})}
     const ld=validDate(out?.lastDate);if(ld&&(!p.lastContact||ld>p.lastContact)){undo.push({kind:'people',prev:{...S.people.get(p.id)}});put('people',{...S.people.get(p.id),lastContact:ld})}
-    const ws=(out?.waiting||[]).filter(x=>x&&x.summary).slice(0,5).map((x,i)=>({key:'w:'+p.id+':'+Date.now()+':'+i,source:'whatsapp',who,summary:String(x.summary).slice(0,160),date:ld,url:null,personId:p.id}));
+    const ws=(out?.waiting||[]).filter(x=>x&&x.summary).slice(0,5).map((x,i)=>({key:'w:'+p.id+':'+Date.now()+':'+i,source:'whatsapp',who,summary:String(x.summary).slice(0,160),date:ld,url:null,personId:p.id,ctx:lines.slice(-40).join('\n').slice(-2500)}));
     S.meta.waiting=[...ws,...(S.meta.waiting||[]).filter(w=>!(w.source==='whatsapp'&&w.personId===p.id))].slice(0,60);
     const td=(out?.todos||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,10);
     for(const x of td){const t=newTodo(x.text,x);t.person=p.id;put('todos',t);undo.push({kind:'todos',id:t.id,prev:null})}
