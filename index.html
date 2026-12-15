@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ec5a37" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Murmur">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -311,9 +311,37 @@ details.card.plan .x{background:var(--fill);border:0;border-radius:50%;width:28p
 .tpv{font-size:13px;color:var(--tint);font-weight:600}
 .tperr{margin:6px 0 0;font-size:13px}
 .scroll{overflow-x:auto}
+/* ===== Notebook tabs: a paper spine down the left, divider tabs per section ===== */
+:root{--paper:light-dark(#efe9dd,#141312);--stitch:light-dark(rgb(120 100 80/.35),rgb(255 255 255/.14));
+--t-today:light-dark(#ffe08a,#5c4a12);--t-week:light-dark(#bfe8cf,#1f4a33);--t-journal:light-dark(#c9dcff,#1f3459);--t-inbox:light-dark(#ddd2ff,#382c66);
+--t-people:light-dark(#ffcfd9,#5a2232);--t-sports:light-dark(#c8eef0,#17474b);--t-insights:light-dark(#ffd8b8,#5a3418);--t-settings:light-dark(#e2e2e6,#2c2c2e)}
+/* The status bar strip: the notebook's cover colour, so the clock and battery stay readable and nothing scrolls under them. */
+.sbar{position:fixed;top:0;left:0;right:0;height:var(--sat);z-index:9;background:light-dark(rgb(242 70 42/.96),rgb(0 0 0/.82));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none}
+nav{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none;border-right:0;gap:7px;
+  box-shadow:inset -1px 0 0 light-dark(rgb(0 0 0/.08),rgb(255 255 255/.06)),2px 0 10px light-dark(rgb(80 60 40/.10),rgb(0 0 0/.5));overflow:visible}
+/* stitched binding along the spine */
+nav::after{content:"";position:absolute;top:var(--sat);bottom:0;right:7px;border-right:1.5px dashed var(--stitch);pointer-events:none}
+nav .logo{margin-bottom:12px}
+nav a{width:calc(var(--rw) - 10px);height:44px;margin-left:calc(-1 * var(--sal));align-self:flex-start;border-radius:0 11px 11px 0;
+  color:light-dark(rgb(0 0 0/.55),rgb(255 255 255/.62));background:var(--tab,var(--t-settings));opacity:1;filter:saturate(.75) brightness(1.02);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.45),inset 0 -1px 0 rgb(0 0 0/.06),1px 1px 2px rgb(0 0 0/.10);
+  transition:width .18s ease,opacity .15s,box-shadow .15s;z-index:1}
+nav a:hover{background:var(--tab,var(--t-settings));filter:none}
+/* the open section's tab sticks out past the spine and joins the page, like a pulled divider */
+nav a[aria-current=page]{width:calc(var(--rw) + 6px);filter:none;background:var(--tab);color:light-dark(rgb(0 0 0/.82),#fff);
+  box-shadow:inset 0 1px 0 rgb(255 255 255/.55),2px 2px 6px rgb(0 0 0/.18);z-index:2}
+nav a svg{width:21px;height:21px;margin-left:calc(var(--sal) + 2px)}
+nav a[data-v=today]{--tab:var(--t-today)}nav a[data-v=week]{--tab:var(--t-week)}nav a[data-v=journal]{--tab:var(--t-journal)}
+nav a[data-v=inbox]{--tab:var(--t-inbox)}nav a[data-v=people]{--tab:var(--t-people)}nav a[data-v=sports]{--tab:var(--t-sports)}
+nav a[data-v=insights]{--tab:var(--t-insights)}nav a[data-v=settings]{--tab:var(--t-settings)}
+nav .gear{margin-top:auto}
+nav .dot{top:3px;right:5px}
+nav a .tip{left:calc(var(--rw) + 10px);background:#1c1c1e;color:#fff}
+@media(max-width:520px){nav a{height:42px}}
 </style>
 </head>
 <body>
+<div class="sbar" aria-hidden="true"></div>
 <nav aria-label="Sections">
   <div class="logo" aria-hidden="true">m</div>
   <a href="#today" data-v="today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tip">Today</span></a>
