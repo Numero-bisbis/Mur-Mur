@@ -21,7 +21,7 @@ A personal planner you can install on your phone and desktop. It covers a journa
    3. Go to **OAuth consent screen**. Choose External, fill in the app name and your email, and add yourself as a test user. Then click **Publish app**. If you skip publishing, Google signs you out every 7 days. The app stays "unverified": at sign-in, click *Advanced → Go to Murmur*.
    4. Go to **Credentials → Create credentials → OAuth client ID → Web application**. Under Authorised redirect URIs, add `https://YOUR-APP.vercel.app/api/auth/callback`.
 4. **AI key.** Create one at <https://console.anthropic.com/settings/keys>.
-5. **Environment variables.** Open `https://YOUR-APP.vercel.app/api/setup`. It lists what's missing and generates `SESSION_SECRET`, `CRON_SECRET` and the two `VAPID_*` keys for you. In Vercel, go to **Settings → Environment Variables** and add:
+5. **Environment variables.** Open `https://YOUR-APP.vercel.app/api/setup`. It lists what's missing, checks that your AI key works, and generates `SESSION_SECRET`, `CRON_SECRET` and the two `VAPID_*` keys for you. In Vercel, go to **Settings → Environment Variables** and add:
 
    | Name | Value |
    |---|---|

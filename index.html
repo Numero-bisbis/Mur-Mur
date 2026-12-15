@@ -669,7 +669,7 @@ $('photoIn').addEventListener('change',async e=>{const f=e.target.files?.[0];e.t
     if(!l.length){$('photoOut').innerHTML='<div class="note">I couldn\'t find any tasks in that photo.</div>';return}
     const undo=l.map(x=>{const t=newTodo(x.text,{...x,source:'photo'});put('todos',t);return{kind:'todos',id:t.id,prev:null}});
     $('photoOut').innerHTML='';toast(`Added ${l.length} to-do${l.length>1?'s':''} from your photo`,undo)}
-  catch(err){$('photoOut').innerHTML=`<div class="note err">Couldn't read the photo (${esc(err?.code||'error')}). Try a clearer, closer shot.</div>`}});
+  catch(err){$('photoOut').innerHTML=`<div class="note err">${/^ai_/.test(err?.code||'')?esc(err.message):`Couldn't read the photo (${esc(err?.code||'error')}). Try a clearer, closer shot.`}</div>`}});
 
 /* ---------- plan my day ---------- */
 $('planBtn').addEventListener('click',async()=>{if(!sample){toast('Planning needs the AI key to be set up.');return}
@@ -684,7 +684,7 @@ Pick the 3 (or fewer) to-dos that matter most today: overdue, due today, importa
     for(const t of [...S.todos.values()])if(t.focusDay===today&&!ids.includes(t.id)){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,focusDay:null})}
     for(const id of ids){const t=S.todos.get(id);if(t.focusDay!==today){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,focusDay:today})}}
     S.meta.plan={date:today,summary:typeof r?.summary==='string'?r.summary.slice(0,600):''};saveMeta();render();toast('Here\'s your plan for today',undo)}
-  catch(e){toast('Couldn\'t plan right now ('+(e?.code||'error')+').')}
+  catch(e){toast(aiErr(e,'Couldn\'t plan right now'))}
   finally{b.disabled=false;b.textContent='Plan my day'}});
 
 /* ---------- focus timer ---------- */
@@ -733,7 +733,7 @@ async function jAI(btn,fn){if(jDirty)saveJournal();const text=$('jText').value.t
   if(!text){out.dataset.keep='1';out.innerHTML='<div class="note">Write or say something first.</div>';return}
   if(!sample){out.dataset.keep='1';out.innerHTML='<div class="note">Smart features need the AI key to be set up.</div>';return}
   btn.disabled=true;out.dataset.busy='1';out.innerHTML='<div class="note">Thinking…</div>';
-  try{await fn(text)}catch(e){out.dataset.keep='1';out.innerHTML=`<div class="note err">${e?.code==='not_granted'?'Smart features were not allowed.':'Could not do that right now ('+esc(e?.code||'error')+').'}</div>`}
+  try{await fn(text)}catch(e){out.dataset.keep='1';out.innerHTML=`<div class="note err">${esc(aiErr(e,'Could not do that right now'))}</div>`}
   finally{btn.disabled=false;delete out.dataset.busy}}
 $('jRefl').addEventListener('click',()=>jAI($('jRefl'),async text=>{const d=todayStr();
   const recent=[...S.journal.values()].filter(e=>e.id<d&&e.id>=addDays(d,-14)&&e.text).sort((a,b)=>a.id.localeCompare(b.id)).map(e=>({date:e.id,mood:e.mood||null,text:e.text.slice(0,600)}));
@@ -811,7 +811,7 @@ Rules: match existing items by meaning, not exact words. Resolve relative dates 
     toast(reply,undo);
   }catch(e){$('live').textContent='';
     if(e?.code==='not_granted'){sample=null;render();runCommand(said,where);return}
-    toast(e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':'Couldn\'t understand that right now ('+(e?.code||'error')+'). Try again.')}
+    toast(e?.code==='rate_limited'?'Too many requests. Wait a moment and try again.':aiErr(e,'Couldn\'t understand that right now'))}
 }
 $('cmdForm').addEventListener('submit',e=>{e.preventDefault();const v=$('cmd').value;$('cmd').value='';runCommand(v)});
 
@@ -839,6 +839,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dict]');if
 let mcp=null,sample=null,scanning=false;
 const scanMsg=(h,err)=>$('scanMsg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:'';
 function mcpErr(e,svc){const c=e?.code;svc=svc||'Gmail';
+  if(/^ai_/.test(c||'')&&e?.message)return esc(e.message);
   if(c==='needs_reauth')return`Your Google access has expired. Open Settings, sign out and sign in again.`;
   if(c==='server_not_connected')return`${svc} isn't connected.`;
   if(c==='selection_required')return`You have more than one ${svc} connector. Pick one when Claude asks, then try again.`;
@@ -1013,10 +1014,12 @@ ${tail}`,{modelTier:'default'});
     saveMeta();openPerson=p.id;render();
     pMsg(`${esc(who)}: ${ws.length?ws.length+' thing'+(ws.length>1?'s':'')+' waiting on you':'nothing waiting on you'}${td.length?', '+td.length+' to-do'+(td.length>1?'s':'')+' added':''}.`);
     if(undo.length)toast('Imported chat with '+who,undo)}
-  catch(err){pMsg(err?.code==='no_txt'?'That zip has no chat text file in it. Export the chat again "without media".':'Couldn\'t read that chat ('+esc(err?.code||'error')+').',true)}});
+  catch(err){pMsg(err?.code==='no_txt'?'That zip has no chat text file in it. Export the chat again "without media".':esc(aiErr(err,'Couldn\'t read that chat')),true)}});
 
 /* ---------- server connection ---------- */
 let ME=null;
+// Setup problems (AI key, credit, Google access) say how to fix them instead of showing a bare code.
+function aiErr(e,fallback){return /^ai_|needs_reauth/.test(e?.code||'')&&e?.message?e.message:fallback+' ('+(e?.code||'error')+').'}
 async function api(path,opt={}){
   const r=await fetch(path,{credentials:'same-origin',method:opt.method||'GET',headers:opt.body?{'Content-Type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined});
   const j=await r.json().catch(()=>({}));
