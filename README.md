@@ -21,7 +21,7 @@ A personal planner you can install on your phone and desktop. It covers a journa
    3. Go to **OAuth consent screen**. Choose External, fill in the app name and your email, and add yourself as a test user. Then click **Publish app**. If you skip publishing, Google signs you out every 7 days. The app stays "unverified": at sign-in, click *Advanced → Go to Murmur*.
    4. Go to **Credentials → Create credentials → OAuth client ID → Web application**. Under Authorised redirect URIs, add `https://YOUR-APP.vercel.app/api/auth/callback`.
 4. **AI key.** Create one at <https://console.anthropic.com/settings/keys>.
-5. **Environment variables.** Open `https://YOUR-APP.vercel.app/api/setup`. It lists what's missing and generates `SESSION_SECRET`, `CRON_SECRET` and the two `VAPID_*` keys for you. In Vercel, go to **Settings → Environment Variables** and add:
+5. **Environment variables.** Open `https://YOUR-APP.vercel.app/api/setup`. It lists what's missing, checks that your AI key works, and generates `SESSION_SECRET`, `CRON_SECRET` and the two `VAPID_*` keys for you. In Vercel, go to **Settings → Environment Variables** and add:
 
    | Name | Value |
    |---|---|
@@ -42,4 +42,5 @@ The morning summary is sent at 07:00 UTC, which is 7:00 in London in winter and 
 ## Notes
 
 - **WhatsApp** has no official API for personal accounts. Export a chat (*Chat → Export chat → Without media*) and import the file under Relationships. Murmur flags what's waiting on you and pulls out promises as to-dos.
+- **Reply suggestions.** Tap *Suggest a reply* on anything waiting on you or on an email to-do, *Write a wish* next to a birthday, or paste any message under *Reply to any message*. Pick a tone, then tap Copy (or Open in WhatsApp when the person has a phone number) and paste it into the conversation. Nothing is ever sent for you.
 - **Costs.** Vercel Hobby and Upstash's free plan cover personal use. Claude is billed per use on your Anthropic account. Each voice command or plan costs about a cent or two, and the daily sports lookup costs about ten cents.

@@ -7,9 +7,40 @@ function parseFrom(v) {
   return m ? { name: m[1].trim(), email: m[2].trim().toLowerCase() } : { name: "", email: v.trim().toLowerCase() };
 }
 
+// Plain text of a message: the text/plain part, or the HTML part with tags removed. Quoted history is cut.
+function bodyText(payload) {
+  const parts = [];
+  const walk = (p) => { if (!p) return; if (p.body?.data && /^text\/(plain|html)/.test(p.mimeType || "")) parts.push(p); (p.parts || []).forEach(walk); };
+  walk(payload);
+  const part = parts.find((p) => p.mimeType.startsWith("text/plain")) || parts[0];
+  if (!part) return "";
+  let t = Buffer.from(part.body.data, "base64url").toString("utf8");
+  if (part.mimeType.startsWith("text/html")) t = t.replace(/<(style|script)[\s\S]*?<\/\1>/gi, "").replace(/<br\s*\/?>|<\/(p|div|li|tr)>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"');
+  const lines = [];
+  for (const line of t.split(/\r?\n/)) {
+    if (/^\s*>/.test(line)) continue;
+    if (/^(On .+wrote:|Le .+a écrit\s*:|El .+escribió:|-----Original Message-----|From: .+)$/i.test(line.trim())) break;
+    lines.push(line);
+  }
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2500);
+}
+
+// One thread's last messages as text, for drafting a reply.
+async function threadText(email, threadId) {
+  if (!/^[A-Za-z0-9_-]{6,40}$/.test(threadId)) throw httpError(400, "Bad thread");
+  const t = await google(email, `https://gmail.googleapis.com/gmail/v1/users/me/threads/${threadId}?format=full`);
+  const msgs = (t.messages || []).slice(-6).map((m) => {
+    const from = parseFrom(header(m, "from"));
+    return { from: from.name || from.email, fromEmail: from.email, date: new Date(Number(m.internalDate) || Date.now()).toISOString(), text: bodyText(m.payload) || m.snippet || "" };
+  });
+  return { threadId, subject: header((t.messages || [])[0] || {}, "subject"), messages: msgs };
+}
+
 export default handler(async (req, res) => {
   const email = requireUser(req);
-  const { query = "", pageSize = 20 } = await readBody(req);
+  const body = await readBody(req);
+  if (body.threadId) return res.json(await threadText(email, String(body.threadId)));
+  const { query = "", pageSize = 20 } = body;
   if (typeof query !== "string" || query.length > 500) throw httpError(400, "Bad query");
   const n = Math.max(1, Math.min(50, Number(pageSize) || 20));
   const list = await google(email, `https://gmail.googleapis.com/gmail/v1/users/me/threads?maxResults=${n}&q=${encodeURIComponent(query)}`);

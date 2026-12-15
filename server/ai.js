@@ -4,12 +4,14 @@ import { handler, requireUser, readBody, httpError, parseJSONText, env } from ".
 
 const MODEL = "claude-opus-5-5";
 let client;
-const claude = () => (client ??= new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") }));
+// Pasted keys often carry spaces, line breaks or quotes; strip them.
+export const anthropicKey = () => String(env("ANTHROPIC_API_KEY") || "").trim().replace(/^["']|["']$/g, "").trim();
+const claude = () => (client ??= new Anthropic({ apiKey: anthropicKey() }));
 
 export default handler(async (req, res) => {
   requireUser(req);
   if (req.method !== "POST") throw httpError(405, "POST only");
-  if (!env("ANTHROPIC_API_KEY")) throw Object.assign(httpError(503, "AI is not set up (add ANTHROPIC_API_KEY in Vercel)."), { code: "not_granted" });
+  if (!anthropicKey()) throw Object.assign(httpError(503, "The AI key isn't set up. Add ANTHROPIC_API_KEY in Vercel, then redeploy."), { code: "ai_not_set_up" });
   const { prompt, tier, image } = await readBody(req);
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 200_000) throw httpError(400, "Bad prompt");
   const content = [];
@@ -30,7 +32,9 @@ export default handler(async (req, res) => {
     });
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) throw Object.assign(httpError(429, "AI is busy. Try again shortly."), { code: "rate_limited" });
-    if (e instanceof Anthropic.AuthenticationError) throw Object.assign(httpError(503, "The AI key is invalid."), { code: "not_granted" });
+    if (e instanceof Anthropic.AuthenticationError) throw Object.assign(httpError(503, "Anthropic rejected the AI key. Check ANTHROPIC_API_KEY in Vercel (it starts with sk-ant-), then redeploy."), { code: "ai_key_invalid" });
+    if (e instanceof Anthropic.PermissionDeniedError) throw Object.assign(httpError(503, "The AI key isn't allowed to use this model: " + e.message), { code: "ai_no_access" });
+    if (e instanceof Anthropic.BadRequestError && /credit|billing|balance/i.test(e.message)) throw Object.assign(httpError(402, "Your Anthropic account is out of credit. Add credit at console.anthropic.com → Billing."), { code: "ai_no_credit" });
     if (e instanceof Anthropic.APIError) throw httpError(502, "AI request failed: " + e.message);
     throw e;
   }

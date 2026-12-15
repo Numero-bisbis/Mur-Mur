@@ -1,7 +1,8 @@
 // Builds the Sports tab: standings, results and fixtures from ESPN's public
 // scoreboard data, plus top scorers and assisters found by Claude with web search.
 import Anthropic from "@anthropic-ai/sdk";
-import { env, parseJSONText, getJSON, setJSON } from "./_lib.js";
+import { parseJSONText, getJSON, setJSON } from "./_lib.js";
+import { anthropicKey } from "./ai.js";
 
 export const TEAMS = [
   { key: "monaco", name: "AS Monaco", match: /monaco/i, sport: "soccer", league: "fra.1", leagueName: "Ligue 1", kind: "football" },
@@ -10,10 +11,11 @@ export const TEAMS = [
   { key: "toulon", name: "RC Toulon", match: /toulon/i, sport: "rugby", league: "270559", leagueName: "Top 14", kind: "rugby" },
 ];
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
-const V2 = "https://site.api.espn.com/apis/v2/sports";
+// ESPN serves standings from two hosts; try the second if the first fails or comes back empty.
+const STANDINGS = ["https://site.api.espn.com/apis/v2/sports", "https://site.web.api.espn.com/apis/v2/sports"];
 
 async function get(url) {
-  const r = await fetch(url, { headers: { "User-Agent": "Murmur personal app" } });
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Murmur personal app)", Accept: "application/json" } });
   if (!r.ok) throw new Error(`${r.status} ${url}`);
   return r.json();
 }
@@ -49,10 +51,14 @@ async function teamData(t) {
   const logo = team.logos?.[0]?.href || null;
 
   // standings
-  let table = [], position = null, groupName = t.leagueName, points = null, record = null;
+  let table = [], position = null, groupName = t.leagueName, points = null, record = null, tableError = null;
   try {
-    const st = await get(`${V2}/${t.sport}/${t.league}/standings`);
-    const groups = groupsFrom(st);
+    let groups = [], lastErr = null;
+    for (const host of STANDINGS) {
+      try { groups = groupsFrom(await get(`${host}/${t.sport}/${t.league}/standings`)); if (groups.length) break; }
+      catch (e) { lastErr = e; }
+    }
+    if (!groups.length) throw lastErr || new Error("ESPN returned no table");
     const g = groups.find((gr) => gr.entries.some((e) => String(e.team?.id) === String(team.id))) || groups[0];
     if (g) {
       groupName = g.name || t.leagueName;
@@ -74,7 +80,8 @@ async function teamData(t) {
       const me = rows.find((r) => r.id === String(team.id));
       if (me) { position = me.pos; points = me.pts; record = t.kind === "basketball" ? `${me.w}-${me.l}` : `${me.w}W ${me.d ?? 0}D ${me.l}L`; }
     }
-  } catch (e) { console.warn("standings", t.key, e.message); }
+    if (!table.length) throw new Error("ESPN returned an empty table");
+  } catch (e) { console.warn("standings", t.key, e.message); tableError = "Couldn't load the table from ESPN (" + String(e.message).replace(/https?:\S+/g, "").trim() + ")."; }
 
   // schedule: results + fixtures
   const evs = [];
@@ -103,7 +110,7 @@ async function teamData(t) {
   const next = games.find((g) => !g.done && Date.parse(g.date) > Date.now() - 3 * 3600e3) || null;
   return {
     key: t.key, name: team.displayName || t.name, logo, league: t.leagueName, group: groupName, kind: t.kind,
-    position, points, record, table,
+    position, points, record, table, tableError,
     last: past[past.length - 1] || null,
     form: past.slice(-6).map((g) => g.result),
     recent: past.slice(-6).reverse(),
@@ -112,8 +119,8 @@ async function teamData(t) {
 }
 
 async function leaders() {
-  if (!env("ANTHROPIC_API_KEY")) return {};
-  const client = new Anthropic({ apiKey: env("ANTHROPIC_API_KEY") });
+  if (!anthropicKey()) throw new Error("Top players need the AI key (ANTHROPIC_API_KEY in Vercel).");
+  const client = new Anthropic({ apiKey: anthropicKey() });
   const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Using web search, find this season's statistical leaders for each team below, in its domestic league (season in progress).
 - AS Monaco (Ligue 1): top 3 goal scorers and top 3 assist providers.
 - Real Sociedad (LaLiga): top 3 goal scorers and top 3 assist providers.
@@ -148,10 +155,19 @@ export async function buildSports({ withLeaders = true } = {}) {
   }));
   let lead = prev?.leaders || {};
   let leadersAt = prev?.leadersAt || null;
+  let leadersError = prev?.leadersError || null;
   if (withLeaders) {
-    try { const l = await leaders(); if (l && Object.keys(l).length) { lead = l; leadersAt = Date.now(); } } catch (e) { console.warn("leaders", e.message); }
+    try {
+      const l = await leaders();
+      if (l && Object.keys(l).length) { lead = l; leadersAt = Date.now(); leadersError = null; }
+      else leadersError = "Couldn't find this season's top players. Try Refresh later.";
+    } catch (e) {
+      console.warn("leaders", e.message);
+      leadersError = e instanceof Anthropic.AuthenticationError ? "Top players need a working AI key. Anthropic rejected ANTHROPIC_API_KEY."
+        : e instanceof Anthropic.APIError ? "Couldn't look up top players (" + e.message + ")." : e.message;
+    }
   }
-  const out = { updatedAt: Date.now(), leadersAt, teams, leaders: lead };
+  const out = { updatedAt: Date.now(), leadersAt, leadersError, teams, leaders: lead };
   await setJSON("sports:latest", out);
   return out;
 }
