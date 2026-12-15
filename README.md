@@ -42,5 +42,8 @@ The morning summary is sent at 07:00 UTC, which is 7:00 in London in winter and 
 ## Notes
 
 - **WhatsApp** has no official API for personal accounts. Export a chat (*Chat → Export chat → Without media*) and import the file under Relationships. Murmur flags what's waiting on you and pulls out promises as to-dos.
+- **iCloud and Outlook calendars.** In Murmur, open Settings, then *Other calendars*, and paste the calendar's share link. For iCloud: on iPhone, Calendar → Calendars → ⓘ next to the calendar → turn on *Public Calendar* → *Share Link* → Copy. For Outlook: Outlook on the web → Settings → Calendar → *Shared calendars* → *Publish a calendar* → *Can view all details* → Publish → copy the ICS link. Murmur only reads these. Anyone with the link can read that calendar, so keep it private, and unpublish it to stop sharing.
+- **Staying signed in.** Your sign-in lasts a year and renews each time you open the app. On iPhone, the Home Screen app keeps its own sign-in, separate from Safari, so sign in once inside it.
+- **Top players** come from a daily web search by Claude. Web search must be allowed for your Anthropic organisation (Anthropic Console → Settings → Privacy).
 - **Reply suggestions.** Tap *Suggest a reply* on anything waiting on you or on an email to-do, *Write a wish* next to a birthday, or paste any message under *Reply to any message*. Pick a tone, then tap Copy (or Open in WhatsApp when the person has a phone number) and paste it into the conversation. Nothing is ever sent for you.
 - **Costs.** Vercel Hobby and Upstash's free plan cover personal use. Claude is billed per use on your Anthropic account. Each voice command or plan costs about a cent or two, and the daily sports lookup costs about ten cents.

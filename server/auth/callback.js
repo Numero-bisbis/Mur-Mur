@@ -19,6 +19,6 @@ export default handler(async (req, res) => {
   await redis("SADD", "users", info.email.toLowerCase());
   await redis("SET", userKey(info.email, "profile"), JSON.stringify({ name: info.given_name || info.name || "", picture: info.picture || "" }));
   setCookie(res, "mm_state", "", 0);
-  setCookie(res, "mm_session", sign({ email: info.email.toLowerCase(), exp: Date.now() + 180 * 864e5 }), 180 * 86400);
+  setCookie(res, "mm_session", sign({ email: info.email.toLowerCase(), exp: Date.now() + 365 * 864e5 }), 365 * 86400);
   res.redirect(302, "/");
 });

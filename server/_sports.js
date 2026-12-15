@@ -1,7 +1,7 @@
 // Builds the Sports tab: standings, results and fixtures from ESPN's public
 // scoreboard data, plus top scorers and assisters found by Claude with web search.
 import Anthropic from "@anthropic-ai/sdk";
-import { parseJSONText, getJSON, setJSON } from "./_lib.js";
+import { parseJSONText, getJSON, setJSON, redis } from "./_lib.js";
 import { anthropicKey } from "./ai.js";
 
 export const TEAMS = [
@@ -118,32 +118,66 @@ async function teamData(t) {
   };
 }
 
-async function leaders() {
-  if (!anthropicKey()) throw new Error("Top players need the AI key (ANTHROPIC_API_KEY in Vercel).");
-  const client = new Anthropic({ apiKey: anthropicKey() });
-  const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Using web search, find this season's statistical leaders for each team below, in its domestic league (season in progress).
-- AS Monaco (Ligue 1): top 3 goal scorers and top 3 assist providers.
-- Real Sociedad (LaLiga): top 3 goal scorers and top 3 assist providers.
-- New York Knicks (NBA): top 3 in points per game and top 3 in assists per game.
-- RC Toulon (Top 14 rugby): top 3 points scorers and top 3 try scorers.
-Return ONLY JSON: {"monaco":{"scorers":[{"name":"","value":""}],"assists":[...]},"sociedad":{...},"knicks":{...},"toulon":{"scorers":[...],"assists":[...]}} where value is a short string like "9 goals", "27.4 ppg", "6 tries". For Toulon put try scorers in "assists". Use [] when you cannot find reliable figures.`;
+// Top players for one team, found by Claude with web search. Each team is looked up on its own,
+// in parallel, so one slow search can't hold up the others.
+const LEAD_ASK = {
+  football: "top 3 goal scorers (value like \"9 goals\") and top 3 assist providers (value like \"5 assists\")",
+  basketball: "top 3 in points per game (value like \"27.4 ppg\") and top 3 in assists per game (value like \"7.1 apg\")",
+  rugby: "top 3 points scorers (value like \"84 pts\") and top 3 try scorers (value like \"6 tries\"); put the try scorers in \"assists\"",
+};
+function leadErrorText(e) {
+  if (e instanceof Anthropic.AuthenticationError) return "Top players need a working AI key. Anthropic rejected ANTHROPIC_API_KEY.";
+  if (e instanceof Anthropic.BadRequestError && /web.?search/i.test(e.message)) return "Web search is turned off for your Anthropic account. Turn it on in the Anthropic Console (Settings, then Privacy), then tap Refresh.";
+  if (e instanceof Anthropic.RateLimitError) return "The AI is busy. Tap Refresh in a minute.";
+  if (e instanceof Anthropic.APIError) return "Couldn't look up top players (" + e.message + ").";
+  return e?.message || "Couldn't look up top players.";
+}
+async function leadersFor(t) {
+  const client = new Anthropic({ apiKey: anthropicKey(), timeout: 55_000, maxRetries: 1 });
+  const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Search the web for ${t.name}'s statistical leaders this season in ${t.leagueName} (the season in progress): ${LEAD_ASK[t.kind]}.
+Use a reliable stats source (the league's site, ESPN, FBref, Transfermarkt, Basketball-Reference, or similar). Only include figures you found.
+Reply with ONLY this JSON and nothing else: {"scorers":[{"name":"Player Name","value":"..."}],"assists":[{"name":"","value":""}],"source":"site name"}. Use [] for a list you couldn't find.`;
   const messages = [{ role: "user", content: prompt }];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     const msg = await client.messages.create({
       model: "claude-opus-5-5",
-      max_tokens: 16000,
+      max_tokens: 4000,
       output_config: { effort: "low" },
-      tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 8 }],
+      tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 4 }],
       messages,
     });
     if (msg.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: msg.content }); continue; }
-    const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
-    return parseJSONText(text) || {};
+    if (msg.stop_reason === "refusal") throw new Error("The AI declined this lookup.");
+    // Only the last text after the final search holds the answer.
+    const texts = msg.content.filter((b) => b.type === "text").map((b) => b.text);
+    const j = parseJSONText(texts.join("")) || parseJSONText(texts[texts.length - 1] || "");
+    const clean = (a) => (Array.isArray(a) ? a : []).filter((x) => x && x.name).slice(0, 3).map((x) => ({ name: String(x.name).slice(0, 40), value: String(x.value ?? "").slice(0, 20) }));
+    return { scorers: clean(j?.scorers), assists: clean(j?.assists), source: typeof j?.source === "string" ? j.source.slice(0, 40) : "" };
   }
-  return {};
+  throw new Error("The search took too long. Tap Refresh to try again.");
 }
 
-export async function buildSports({ withLeaders = true } = {}) {
+// Looks up every team's top players and saves them with the cached sports data.
+export async function refreshLeaders() {
+  if (!anthropicKey()) throw new Error("Top players need the AI key (ANTHROPIC_API_KEY in Vercel).");
+  const got = await redis("SET", "sports:leaders:lock", "1", "NX", "EX", "90");
+  if (got !== "OK") return { busy: true };
+  try {
+    const results = await Promise.all(TEAMS.map(async (t) => {
+      try { return [t.key, await leadersFor(t), null]; } catch (e) { console.warn("leaders", t.key, e.message); return [t.key, null, leadErrorText(e)]; }
+    }));
+    const data = (await getJSON("sports:latest", null)) || { teams: [], leaders: {} };
+    const leaders = { ...(data.leaders || {}) };
+    const errors = {};
+    for (const [k, v, err] of results) { if (v && (v.scorers.length || v.assists.length)) leaders[k] = { ...v, at: Date.now() }; else errors[k] = err || "No figures found this time. Tap Refresh later."; }
+    const ok = results.some(([, v]) => v && (v.scorers.length || v.assists.length));
+    const out = { ...data, leaders, leadersErrors: errors, leadersError: ok ? null : Object.values(errors)[0] || null, leadersAt: ok ? Date.now() : data.leadersAt || null, leadersTriedAt: Date.now() };
+    await setJSON("sports:latest", out);
+    return out;
+  } finally { await redis("DEL", "sports:leaders:lock").catch(() => {}); }
+}
+
+export async function buildSports() {
   const prev = await getJSON("sports:latest", null);
   const teams = await Promise.all(TEAMS.map(async (t) => {
     try { return await teamData(t); }
@@ -153,21 +187,9 @@ export async function buildSports({ withLeaders = true } = {}) {
       return old ? { ...old, stale: true } : { key: t.key, name: t.name, league: t.leagueName, kind: t.kind, error: "Couldn't load right now" };
     }
   }));
-  let lead = prev?.leaders || {};
-  let leadersAt = prev?.leadersAt || null;
-  let leadersError = prev?.leadersError || null;
-  if (withLeaders) {
-    try {
-      const l = await leaders();
-      if (l && Object.keys(l).length) { lead = l; leadersAt = Date.now(); leadersError = null; }
-      else leadersError = "Couldn't find this season's top players. Try Refresh later.";
-    } catch (e) {
-      console.warn("leaders", e.message);
-      leadersError = e instanceof Anthropic.AuthenticationError ? "Top players need a working AI key. Anthropic rejected ANTHROPIC_API_KEY."
-        : e instanceof Anthropic.APIError ? "Couldn't look up top players (" + e.message + ")." : e.message;
-    }
-  }
-  const out = { updatedAt: Date.now(), leadersAt, leadersError, teams, leaders: lead };
+  // Re-read so top players saved meanwhile aren't lost.
+  const latest = (await getJSON("sports:latest", null)) || prev || {};
+  const out = { ...latest, updatedAt: Date.now(), teams };
   await setJSON("sports:latest", out);
   return out;
 }
