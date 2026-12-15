@@ -47,3 +47,31 @@ The morning summary is sent at 07:00 UTC, which is 7:00 in London in winter and 
 - **Top players** come from a daily web search by Claude. Web search must be allowed for your Anthropic organisation (Anthropic Console → Settings → Privacy).
 - **Reply suggestions.** Tap *Suggest a reply* on anything waiting on you or on an email to-do, *Write a wish* next to a birthday, or paste any message under *Reply to any message*. Pick a tone, then tap Copy (or Open in WhatsApp when the person has a phone number) and paste it into the conversation. Nothing is ever sent for you.
 - **Costs.** Vercel Hobby and Upstash's free plan cover personal use. Claude is billed per use on your Anthropic account. Each voice command or plan costs about a cent or two, and the daily sports lookup costs about ten cents.
+
+## Habits and connecting your other apps
+
+The **Habits** tab tracks Gym, Piano and Reading to start (add more under *New habit*). Tap a day to mark it done, tap again to skip it (a skip doesn't break a streak), once more to clear it. Only planned days count towards the score. Habits planned for today also show on the Today timeline.
+
+Other apps can tick habits off for you:
+
+1. In Murmur, open **Settings → Connect your apps → Make a key**, and copy the key (it's shown once).
+2. Your app sends a `POST` to `https://YOUR-APP.vercel.app/api/ingest` with the header `Authorization: Bearer YOUR_KEY` and a JSON body:
+
+```json
+{ "habit": "gym", "date": "2026-12-15", "done": true, "source": "Gym Bro", "note": "Push day" }
+```
+
+| Field | Meaning |
+|---|---|
+| `habit` | The habit's key (shown under *Edit* on each habit): `gym`, `piano`, `reading`, `language`, ... |
+| `date` | `YYYY-MM-DD` |
+| `done` | `true` when it was done (a workout logged, a lesson finished) |
+| `planned` | `true` for a day you're meant to do it. Once an app sends plans, that habit's score follows them instead of fixed weekdays |
+| `value`, `unit` | Optional amount, e.g. `20` and `"min"` |
+| `source`, `note` | Optional labels shown in Murmur |
+
+Send up to 100 at once as `{"events":[...]}`. `GET /api/ingest` with the same key lists your habit keys. What you tap in Murmur always wins over what an app sent. Making a new key, or *Turn off*, stops the old key.
+
+- **Gym Bro**: send `planned: true` for each training day in the plan, and `done: true` when a workout is logged.
+- **Language app**: send `done: true` with `habit: "language"` when the day's lesson is finished (add a "Language" habit first).
+- **Reading / Kindle**: Kindle has no public API. Log by voice ("read 20 minutes") or in the tab, or make an iPhone Shortcuts automation (e.g. *When Kindle is closed*) that asks "Minutes read?" and uses *Get Contents of URL* to POST `{"habit":"reading","date":"…","value":20,"unit":"min","source":"Kindle"}`.
