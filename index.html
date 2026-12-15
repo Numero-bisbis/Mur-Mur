@@ -370,6 +370,51 @@ main section:not([hidden]){animation:viewin .22s ease both}
 @keyframes viewin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){main section:not([hidden]){animation:none}.btn:active,.icon:active,button.chip:active,nav a:active{transform:none}}
 @media(max-width:520px){h1{font-size:26px}.stats b{font-size:18px}.stats span{font-size:11px}}
+
+/* ===== swipe, add sheet, timeline ===== */
+li.todo{position:relative;touch-action:pan-y}
+li.todo>*{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+li.todo.swiping>*{transition:none;transform:translateX(var(--dx,0))}
+li.todo.swiping{overflow:hidden}
+li.todo.swiping::before{content:attr(data-sw);position:absolute;inset:0 -14px;display:flex;align-items:center;padding:0 18px;font-size:14px;font-weight:600;color:#fff;border-radius:10px}
+li.todo.swiping[data-dir=r]::before{background:light-dark(#2f8f5b,#2a7d50);justify-content:flex-start}
+li.todo.swiping[data-dir=l]::before{background:light-dark(#d64a3a,#b33a2c);justify-content:flex-end}
+li.todo.swiping.arm::before{filter:brightness(1.12)}
+li.todo.gone>*{transform:translateX(var(--out));opacity:0}
+.addrow{display:flex;gap:8px;align-items:center}
+.addpill{flex:1;min-width:0;white-space:nowrap;overflow:hidden;display:flex;align-items:center;gap:10px;background:var(--card);border:0;border-radius:12px;padding:12px 14px;color:var(--soft);font:inherit;text-align:left;cursor:pointer}
+.addpill .plus{width:22px;height:22px;border-radius:50%;background:var(--tint);color:#fff;display:grid;place-items:center;font-size:17px;line-height:1;flex:none}
+.bar .addfab{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);color:var(--ink);font-size:24px;line-height:1;flex:none;display:grid;place-items:center;cursor:pointer}
+#addDlg{border:0;padding:0;margin:auto auto 0;width:min(640px,100%);border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 -8px 40px rgb(0 0 0/.25)}
+#addDlg[open]{animation:sheetup .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@media(min-width:700px){#addDlg{margin:auto;border-radius:16px}#addDlg[open]{animation:none}}
+#addDlg::backdrop{background:rgb(0 0 0/.35)}
+#addDlg .grab{width:36px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0}
+#addDlg form{padding:10px 16px calc(14px + env(safe-area-inset-bottom))}
+#addDlg .srow{display:flex;gap:8px;align-items:center}
+#addDlg #sText{flex:1;font-size:17px;padding:12px 14px;border-radius:12px}
+#addDlg .opts{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#addDlg .opts button[aria-pressed=true],#addDlg .opts label.on{background:var(--tint);color:#fff}
+#addDlg .opts input[type=date],#addDlg .opts select{width:auto;height:34px;min-height:0;padding:0 10px;font-size:14px;border-radius:17px;border:0;background:var(--fill);color:var(--ink);box-shadow:none}
+#addDlg .opts .chip{height:34px;display:inline-flex;align-items:center;transition:none}
+#addDlg select{max-width:160px}
+#addDlg .sfoot{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.tl{padding:6px 14px}
+.tl ul.list{background:none;padding:0;border-radius:0}
+.tl .ev{padding:8px 0;border-bottom:.5px solid var(--line);align-items:center}
+.tl .ev .tm{min-width:58px;font-size:13px;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
+.tl .ev.past{opacity:.45}
+.tl .ev.live .tm{color:var(--tint)}
+.tl .ev.allday .tm{font-weight:500}
+.tl .now{display:flex;align-items:center;gap:8px;margin:6px 0 2px;color:var(--tint);font-size:12px;font-weight:700;letter-spacing:.02em}
+.tl .now::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--tint);flex:none}
+.tl .now::after{content:"";flex:1;height:1.5px;background:var(--tint);opacity:.5}
+.tl .sub{font-size:12px;font-weight:600;color:var(--soft);margin:10px 0 0;text-transform:uppercase;letter-spacing:.04em}
+.tl .clear{color:var(--soft);font-size:14px;padding:8px 0 10px}
+.tl .todo:last-child,.tl .ev:last-child{border-bottom:0}
+.swipehint{font-size:12px;color:var(--soft);text-align:center;margin:6px 0 0}
+@media(prefers-reduced-motion:reduce){li.todo>*{transition:none}#addDlg[open]{animation:none}}
 </style>
 </head>
 <body>
@@ -400,18 +445,15 @@ main section:not([hidden]){animation:viewin .22s ease both}
   <div id="banner"></div>
 
   <section id="v-today">
-    <form class="add" id="addForm">
-      <input type="text" id="addText" placeholder="Add a to-do" autocomplete="off" aria-label="New to-do">
-      <button class="icon" type="button" data-dict="addText" aria-label="Dictate to-do"></button>
+    <div class="addrow">
+      <button class="addpill" type="button" id="addOpen"><span class="plus">+</span>Add a to-do</button>
       <label class="icon" id="photoBtn" title="Photo of a paper list" aria-label="Turn a photo of a list into to-dos" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="photoIn" accept="image/*" hidden></label>
-      <button class="btn" type="submit">Add</button>
-    </form>
+      <button class="btn alt sm" type="button" id="planBtn" title="Picks your top 3 and gives you a short game plan">Plan my day</button>
+    </div>
     <div id="photoOut"></div>
-    <div class="row" style="margin-top:8px"><button class="btn alt sm" type="button" id="planBtn" title="Picks your top 3 and gives you a short game plan">Plan my day</button></div>
     <div id="planOut"></div>
-    <div id="top3"></div>
-    <div id="calToday"></div>
-    <div id="routToday"></div>
+    <div id="bdays"></div>
+    <div id="tl"></div>
     <div id="groups"></div>
     <details><summary id="doneSum">Done</summary><ul class="list" id="doneList"></ul></details>
   </section>
@@ -533,6 +575,7 @@ main section:not([hidden]){animation:viewin .22s ease both}
 <div class="bar"><div class="wrap">
   <div class="live" id="live" aria-live="polite"></div>
   <form id="cmdForm">
+    <button class="addfab" id="addFab" type="button" aria-label="Add a to-do">+</button>
     <input type="text" id="cmd" autocomplete="off" aria-label="Tell Murmur what to do" placeholder="Say or type: &quot;gym every Mon and Thu&quot;, &quot;done with dentist&quot;">
     <button class="bigmic" id="bigMic" type="button" aria-label="Speak a command"></button>
   </form>
@@ -547,6 +590,16 @@ main section:not([hidden]){animation:viewin .22s ease both}
 <input type="text" id="dExtra" placeholder="Anything to include? e.g. free Friday" style="flex:1;min-width:140px"></div>
 <div class="row" style="margin-top:10px"><button class="btn" type="button" id="dGo">Suggest replies</button><span class="saved" id="dStat"></span></div>
 <div id="dOut"></div><div class="row" id="dActs" style="margin-top:12px"></div></div></dialog>
+
+<dialog id="addDlg" aria-label="Add a to-do"><div class="grab"></div><form id="addForm" method="dialog">
+<div class="srow"><input type="text" id="sText" placeholder="What needs doing?" autocomplete="off" aria-label="New to-do" enterkeyhint="done"><button class="icon" type="button" data-dict="sText" aria-label="Dictate to-do"></button></div>
+<div class="opts" role="group" aria-label="When">
+<button class="chip" type="button" data-sd="today" aria-pressed="false">Today</button><button class="chip" type="button" data-sd="tomorrow" aria-pressed="false">Tomorrow</button><button class="chip" type="button" data-sd="weekend" aria-pressed="false">This weekend</button>
+<input type="date" class="chip" id="sDate" aria-label="Pick a date">
+<button class="chip" type="button" id="sPrio" aria-pressed="false">Important</button><button class="chip" type="button" id="sTop" aria-pressed="false">Top 3 today</button>
+<select id="sPerson" aria-label="Link to a person" hidden></select></div>
+<div class="sfoot"><span class="saved" id="sHint">Tip: say "call mum tomorrow at 6" and Murmur sets the date.</span><button class="btn" type="submit" id="sAdd">Add</button></div>
+</form></dialog>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button><button id="toastX" type="button" aria-label="Dismiss">×</button></div>
 
@@ -608,7 +661,7 @@ async function loadCal(fromClick){
     const r=await mcp.callTool('Google Calendar','list_events',{startTime:from+'T00:00:00',endTime:addDays(from,21)+'T00:00:00',orderBy:'startTime',pageSize:120},{cache:{staleTime:300000,gcTime:3600000}});
     const evs=(r?.payload?.events)||[];const m=new Map();const push=(d,it)=>{if(!m.has(d))m.set(d,[]);m.get(d).push(it)};
     for(const e of evs){if(!e||e.status==='cancelled')continue;
-      const item={title:String(e.summary||'(No title)').slice(0,140),time:evTime(e),sort:e.start?.dateTime||'',where:String(e.location||'').slice(0,80),url:safeUrl(e.htmlLink),cal:e.calendar?String(e.calendar).slice(0,30):''};
+      const item={title:String(e.summary||'(No title)').slice(0,140),time:evTime(e),sort:e.start?.dateTime||'',end:e.end?.dateTime||'',where:String(e.location||'').slice(0,80),url:safeUrl(e.htmlLink),cal:e.calendar?String(e.calendar).slice(0,30):''};
       if(e.start?.date){let d=validDate(e.start.date);const end=validDate(e.end?.date)||(d&&addDays(d,1));let n=0;while(d&&d<end&&n<31){push(d,item);d=addDays(d,1);n++}}
       else if(e.start?.dateTime)push(ymd(new Date(e.start.dateTime)),item)}
     for(const l of m.values())l.sort((a,b)=>(a.sort||'').localeCompare(b.sort||''));
@@ -629,7 +682,7 @@ function toggleRoutine(id,day){const r=S.routines.get(id);if(!r)return null;cons
 const daysLabel=a=>{a=validDays(a);if(a.length===7)return'Every day';if(a.join()==='1,2,3,4,5')return'Weekdays';if(a.join()==='0,6')return'Weekends';return a.map(i=>DN[i]).join(', ')};
 
 /* ---------- rendering ---------- */
-let openTodos=new Set();
+let openTodos=new Set(),swiping=false,swallow=0;
 function todoRow(t){
   const today=todayStr();const late=!t.done&&t.due&&t.due<today;const chips=[];
   if(t.due)chips.push(`<span class="chip${late?' late':''}">${esc(nice(t.due))}</span>`);
@@ -649,9 +702,9 @@ function todoRow(t){
     :`<button class="tline" data-act="expand" type="button" aria-expanded="false"><span class="t">${esc(t.text)}</span>${hints}</button>`}</div>
     ${t.done?'':`<button class="star${top?' on':''}" data-act="top" aria-label="${top?'Remove from top 3':'Add to top 3'}" title="Top 3 today">${STAR}</button>`}
     ${open?'<button class="del" data-act="expand" aria-label="Close details" aria-expanded="true">⌃</button>':''}</li>`}
-function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine${d?' done':''}" data-rid="${esc(r.id)}" data-day="${day}">
+function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine compact${d?' done':''}" data-rid="${esc(r.id)}" data-day="${day}">
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
-  <div class="body"><div class="t">${esc(r.text)}</div><div class="meta"><span class="chip">Routine · ${esc(daysLabel(r.days))}</span>${d?'':'<button class="chip" data-ract="skip" type="button">Skip today</button>'}</div></div></li>`}
+  <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(r.text)}</span><span class="hint-s" title="${esc(daysLabel(r.days))}">Routine</span>${d?'':'<button class="chip" data-ract="skip" type="button" style="font-size:12px;padding:2px 8px">Skip</button>'}</div></div></li>`}
 let editing=false,weekStart=null,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
 const VIEWS=['today','week','journal','inbox','people','sports','insights','settings'];
 const TITLES={today:'Today',week:'Your week',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',insights:'Insights',settings:'Settings'};
@@ -682,24 +735,38 @@ function render(){
   $('photoBtn').hidden=!photoOK;
 }
 function streak(){let st=0,d=todayStr();if(!S.journal.get(d)?.text)d=addDays(d,-1);while(S.journal.get(d)?.text){st++;d=addDays(d,-1)}return st}
+function evRow(e,cls){return `<div class="ev${cls?' '+cls:''}"><span class="tm">${esc(e.time)}</span><span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`:esc(e.title)}${e.where?` <span class="saved">· ${esc(e.where)}</span>`:''}${e.cal?` <span class="calt">${esc(e.cal)}</span>`:''}</span></div>`}
 function renderToday(all,open,rt){
-  const today=todayStr();
+  const today=todayStr(),now=Date.now();
   const sortT=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||((b.priority==='high')-(a.priority==='high'))||(a.created||0)-(b.created||0);
-  const p=S.meta.plan;const openCount=[...S.todos.values()].filter(t=>!t.done).length;
-  const showPlan=p&&p.date===today&&p.summary&&!p.hidden&&openCount>0;
+  const p=S.meta.plan;
+  const showPlan=p&&p.date===today&&p.summary&&!p.hidden&&open.length>0;
   $('planOut').innerHTML=showPlan?`<details class="card plan"${p.collapsed?'':' open'}><summary><b>Your game plan</b><button class="x" type="button" data-plan="hide" aria-label="Hide today's plan">×</button></summary><p style="margin:6px 0 0">${esc(p.summary)}</p></details>`:'';
-  const evs=cal.byDay.get(today)||[];
-  $('calToday').innerHTML=cal.state==='on'?(evs.length?`<h2>On your calendar</h2><div class="card">${calBlock(today)}</div>`:''):
-    cal.state==='loading'?'<p class="hint">Loading your calendar…</p>':
+  const bw=upcomingBirthdays(7);
+  $('bdays').innerHTML=bw.length?`<div class="card plan"><b>Birthdays this week</b>${bw.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))} <button class="chip mail" type="button" data-bwish="${esc(b.id)}">Write a wish</button></div>`).join('')}</div>`:'';
+  if(editing||swiping)return;
+  // One timeline: all-day events, past events (faded), Now with what to do, then what's later today.
+  const evs=cal.state==='on'?(cal.byDay.get(today)||[]):[];
+  const allDay=evs.filter(e=>!e.sort),timed=evs.filter(e=>e.sort);
+  const st=e=>Date.parse(e.sort),en=e=>e.end?Date.parse(e.end):st(e)+36e5;
+  const past=timed.filter(e=>en(e)<=now),live=timed.filter(e=>st(e)<=now&&en(e)>now),later=timed.filter(e=>st(e)>now);
+  const tops=open.filter(t=>t.focusDay===today).sort(sortT);
+  const dueNow=open.filter(t=>t.focusDay!==today&&t.due&&t.due<=today).sort(sortT);
+  const rOpen=rt.filter(r=>!rDone(r,today)),rDoneL=rt.filter(r=>rDone(r,today));
+  const clock=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  let h=allDay.map(e=>evRow(e,'allday')).join('')+past.map(e=>evRow(e,'past')).join('');
+  h+=`<div class="now">NOW · ${esc(clock)}</div>`+live.map(e=>evRow(e,'live')).join('');
+  const nowItems=tops.map(todoRow).join('')+dueNow.map(todoRow).join('')+rOpen.map(r=>routineRow(r,today)).join('')+rDoneL.map(r=>routineRow(r,today)).join('');
+  h+=nowItems?`<ul class="list">${nowItems}</ul>`:`<div class="clear">${open.length?'Nothing due today. Pick something from below, or star it for your top 3.':'All clear for today.'}</div>`;
+  if(later.length)h+=`<div class="sub">Later today</div>`+later.map(e=>evRow(e)).join('');
+  const calNote=cal.state==='loading'?'<p class="hint">Loading your calendar…</p>':
     cal.state==='error'?`<div class="note err">${cal.msg} <button class="btn alt sm" type="button" data-cal="1">Try again</button></div>`:
-    (mcp?`<div class="row" style="margin-top:12px"><button class="btn alt sm" type="button" data-cal="1">Show my Google Calendar</button><span class="hint" style="margin:0">See today's events next to your to-dos.</span></div>`:'');
-  const bw=upcomingBirthdays(7);$('routToday').innerHTML=(bw.length?`<div class="card plan"><b>Birthdays this week</b>${bw.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))} <button class="chip mail" type="button" data-bwish="${esc(b.id)}">Write a wish</button></div>`).join('')}</div>`:'')+(rt.length?`<h2>Routines</h2><ul class="list">${rt.map(r=>routineRow(r,today)).join('')}</ul>`:'');
-  if(editing)return;
-  const top=open.filter(t=>t.focusDay===today),rest=open.filter(t=>t.focusDay!==today);
-  $('top3').innerHTML=top.length?`<h2>Top ${top.length===1?'priority':top.length} for today</h2><ul class="list">${top.sort(sortT).map(todoRow).join('')}</ul>`:'';
+    (cal.state!=='on'&&mcp?`<div class="row" style="margin-top:8px"><button class="btn alt sm" type="button" data-cal="1">Show my calendar here</button></div>`:'');
+  $('tl').innerHTML=`<div class="card tl" style="margin-top:14px">${h}</div>${calNote}${nowItems&&!S.meta.swiped?'<p class="swipehint">Swipe a to-do right to finish it, left to delete it.</p>':''}`;
+  const rest=open.filter(t=>t.focusDay!==today&&!(t.due&&t.due<=today));
   const w=addDays(today,7);
-  const groups=[['Overdue',rest.filter(t=>t.due&&t.due<today)],['Today',rest.filter(t=>t.due===today)],['Next 7 days',rest.filter(t=>t.due&&t.due>today&&t.due<=w)],['Later',rest.filter(t=>t.due&&t.due>w)],['Anytime',rest.filter(t=>!t.due)]];
-  $('groups').innerHTML=open.length||rt.length?groups.filter(g=>g[1].length).map(([n,l])=>`<h2>${n}</h2><ul class="list">${l.sort(sortT).map(todoRow).join('')}</ul>`).join(''):(S.ready?'<p class="empty" style="margin-top:14px">Nothing on your list. Add something above, or tap the mic and say it.</p>':'<p class="empty">Loading your list…</p>');
+  const groups=[['Next 7 days',rest.filter(t=>t.due&&t.due>today&&t.due<=w)],['Later',rest.filter(t=>t.due&&t.due>w)],['Anytime',rest.filter(t=>!t.due)]];
+  $('groups').innerHTML=open.length||rt.length?groups.filter(g=>g[1].length).map(([n,l])=>`<h2>${n}</h2><ul class="list">${l.sort(sortT).map(todoRow).join('')}</ul>`).join(''):(S.ready?'<p class="empty" style="margin-top:14px">Nothing on your list. Tap + to add something, or tap the mic and say it.</p>':'<p class="empty">Loading your list…</p>');
   const done=all.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
   $('doneSum').textContent=`Done (${done.length})`;
   $('doneList').innerHTML=done.slice(0,60).map(todoRow).join('');
@@ -774,9 +841,58 @@ addEventListener('hashchange',()=>{$('jOut').dataset.keep='';render();scrollTo(0
 
 /* ---------- to-dos ---------- */
 function newTodo(text,o={}){return{id:uid(),text:String(text).trim().slice(0,300),done:false,due:validDate(o.due),priority:o.priority==='high'?'high':'normal',created:Date.now(),source:o.source||'manual',from:o.from||null,url:o.url||null,threadId:o.threadId||null,focusDay:null}}
-$('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('addText').value.trim();if(!v)return;$('addText').value='';
-  if(sample)runCommand('add to-do: '+v,'today');else{const t=newTodo(v);put('todos',t);toast('Added: '+t.text,[{kind:'todos',id:t.id,prev:null}])}});
-for(const el of [$('top3'),$('groups'),$('doneList'),$('pList')]){
+/* ---------- add sheet ---------- */
+const sheet={due:null,prio:false,top:false};
+function openAdd(){sheet.due=null;sheet.prio=false;sheet.top=false;$('sText').value='';$('sDate').value='';
+  const ppl=[...S.people.values()].sort((a,b)=>a.name.localeCompare(b.name));const sp=$('sPerson');sp.hidden=!ppl.length;
+  sp.innerHTML='<option value="">Link to a person</option>'+ppl.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');
+  paintSheet();$('addDlg').showModal();setTimeout(()=>$('sText').focus(),60)}
+function sheetDay(k){const t=todayStr();if(k==='today')return t;if(k==='tomorrow')return addDays(t,1);const d=dow(t);return addDays(t,d===6||d===0?0:6-d)}
+function paintSheet(){document.querySelectorAll('[data-sd]').forEach(b=>b.setAttribute('aria-pressed',sheet.due===sheetDay(b.dataset.sd)));
+  $('sDate').value=sheet.due||'';$('sPrio').setAttribute('aria-pressed',sheet.prio);$('sTop').setAttribute('aria-pressed',sheet.top)}
+$('addOpen').addEventListener('click',openAdd);$('addFab').addEventListener('click',openAdd);
+$('addDlg').addEventListener('click',e=>{if(e.target===$('addDlg')){$('addDlg').close();return}
+  const d=e.target.closest('[data-sd]');if(d){const v=sheetDay(d.dataset.sd);sheet.due=sheet.due===v?null:v;paintSheet();return}
+  if(e.target.closest('#sPrio')){sheet.prio=!sheet.prio;paintSheet()}else if(e.target.closest('#sTop')){sheet.top=!sheet.top;paintSheet()}});
+$('sDate').addEventListener('change',()=>{sheet.due=validDate($('sDate').value);paintSheet()});
+$('addDlg').addEventListener('close',()=>{if(dictTarget==='sText')dict.stop().catch(()=>{})});
+{let y0=null;const g=$('addDlg');g.addEventListener('pointerdown',e=>{if(e.target.closest('.grab'))y0=e.clientY});
+  g.addEventListener('pointerup',e=>{if(y0!=null&&e.clientY-y0>40)g.close();y0=null})}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('sText').value.trim();if(!v){$('sText').focus();return}
+  const plain=!sheet.due&&!sheet.prio&&!sheet.top&&!$('sPerson').value;$('addDlg').close();
+  if(plain&&sample){runCommand('add to-do: '+v,'today');return}
+  const t=newTodo(v,{due:sheet.due,priority:sheet.prio?'high':'normal'});if(sheet.top)t.focusDay=todayStr();if($('sPerson').value)t.person=$('sPerson').value;
+  put('todos',t);toast('Added: '+t.text,[{kind:'todos',id:t.id,prev:null}])});
+
+/* ---------- swipe: right = done, left = delete (routines: right = done, left = skip) ---------- */
+{let sw=null;
+  const reset=li=>{li.classList.remove('swiping','arm');li.style.removeProperty('--dx');delete li.dataset.dir};
+  document.addEventListener('pointerdown',e=>{const li=e.target.closest('main li.todo');if(!li||li.classList.contains('open')||e.button>0||e.target.closest('input,select,[contenteditable],a'))return;
+    if(!li.dataset.id&&!li.dataset.rid)return;sw={li,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId}});
+  document.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
+    if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(Math.abs(dx)<12)return;sw.on=true;swiping=true;try{sw.li.setPointerCapture(e.pointerId)}catch{}}
+    const li=sw.li,w=li.offsetWidth,r=dx>0;sw.dx=dx;li.classList.add('swiping');li.dataset.dir=r?'r':'l';
+    const isR=!!li.dataset.rid,done=li.classList.contains('done');
+    li.dataset.sw=r?(done?(isR?'Not done':'Back to list'):'Done'):(isR?'Skip today':'Delete');
+    li.style.setProperty('--dx',Math.max(-w,Math.min(w,dx))+'px');li.classList.toggle('arm',Math.abs(dx)>Math.min(110,w*.33));e.preventDefault()},{passive:false});
+  const end=e=>{if(!sw||e.pointerId!==sw.id)return;const s0=sw;sw=null;if(!s0.on)return;swallow=Date.now();swiping=false;
+    const li=s0.li,dx=s0.dx,arm=Math.abs(dx)>Math.min(110,li.offsetWidth*.33);
+    if(!arm||e.type==='pointercancel'){reset(li);return}
+    li.style.setProperty('--out',(dx>0?'110%':'-110%'));li.classList.remove('swiping');li.classList.add('gone');
+    if(!S.meta.swiped){S.meta.swiped=true;saveMeta()}
+    setTimeout(()=>swipeAct(li,dx>0),180)};
+  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
+  // a swipe must not also count as a tap
+  document.addEventListener('click',e=>{if(Date.now()-swallow<350&&e.target.closest('li.todo')){e.stopPropagation();e.preventDefault()}},true)}
+function swipeAct(li,right){
+  if(li.dataset.rid){const r=S.routines.get(li.dataset.rid);const day=li.dataset.day||todayStr();if(!r){render();return}
+    if(right){const was=rDone(r,day);const u=toggleRoutine(r.id,day);toast(was?r.text+' marked not done':'Nice. '+r.text+' done.',[u])}
+    else{const prev={...r};put('routines',{...r,skip:[...new Set([...(r.skip||[]),day])].slice(-200)});toast('Skipped '+r.text+' today',[{kind:'routines',prev}])}
+    return}
+  const t=S.todos.get(li.dataset.id);if(!t){render();return}const prev={...t};
+  if(right){put('todos',{...t,done:!t.done,doneAt:t.done?null:Date.now()});toast(t.done?'Moved back to your list':'Done: '+t.text,[{kind:'todos',prev}])}
+  else{del('todos',t.id);toast('Deleted: '+t.text,[{kind:'todos',prev}])}}
+for(const el of [$('tl'),$('groups'),$('doneList'),$('pList')]){
   el.addEventListener('click',onTodoClick);
   el.addEventListener('change',e=>{const i=e.target.closest('[data-act=due]');if(!i)return;const t=S.todos.get(i.closest('.todo').dataset.id);if(t)put('todos',{...t,due:validDate(i.value)})});
   el.addEventListener('focusin',e=>{if(e.target.dataset.act==='edit')editing=true});
@@ -790,7 +906,7 @@ function onTodoClick(e){const b=e.target.closest('[data-act]');if(!b||b.dataset.
   else if(a==='prio')put('todos',{...t,priority:t.priority==='high'?'normal':'high'});
   else if(a==='top')put('todos',{...t,focusDay:t.focusDay===todayStr()?null:todayStr()});
   else if(a==='focus')startFocus(t)}
-$('routToday').addEventListener('click',e=>{const b=e.target.closest('[data-ract]');if(!b)return;const li=b.closest('[data-rid]');const r=S.routines.get(li.dataset.rid);if(!r)return;const day=li.dataset.day;
+$('tl').addEventListener('click',e=>{const b=e.target.closest('[data-ract]');if(!b)return;const li=b.closest('[data-rid]');const r=S.routines.get(li.dataset.rid);if(!r)return;const day=li.dataset.day;
   if(b.dataset.ract==='toggle'){const was=rDone(r,day);const u=toggleRoutine(r.id,day);if(!was)toast('Nice. '+r.text+' done.',[u])}
   else if(b.dataset.ract==='skip'){const prev={...r};put('routines',{...r,skip:[...new Set([...(r.skip||[]),day])].slice(-200)});toast('Skipped '+r.text+' today',[{kind:'routines',prev}])}});
 document.addEventListener('click',e=>{if(e.target.closest('[data-cal]'))loadCal(true)});
