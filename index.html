@@ -280,6 +280,37 @@ header{padding-inline:0}header .wrap{padding-inline:20px}
 #draftDlg .dr .row{margin-top:6px}
 #draftDlg .x{background:var(--fill);border:0;border-radius:50%;width:32px;height:32px;font-size:18px;color:var(--soft);cursor:pointer}
 #draftPaste textarea{width:100%;min-height:70px}
+/* ===== compact to-dos, plan card, calendar labels ===== */
+.todo.compact{padding:6px 0;align-items:center}
+.todo.compact .chk{margin-top:0}
+.todo.compact .star{width:36px;height:36px}
+.tline{all:unset;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;cursor:pointer;min-width:0}
+.tline .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tline:focus-visible{outline:2px solid var(--tint);outline-offset:2px;border-radius:6px}
+.hint-d{font-size:12px;color:var(--soft);flex:none}.hint-d.late{color:var(--hi);font-weight:600}
+.hint-hi{width:8px;height:8px;border-radius:50%;background:var(--hi);flex:none}
+.hint-s{font-size:11px;font-weight:600;color:var(--soft);background:var(--fill);border-radius:6px;padding:1px 6px;flex:none;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo.open .del{font-size:16px}
+details.card.plan{padding:10px 14px}
+details.card.plan summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
+details.card.plan summary::-webkit-details-marker{display:none}
+details.card.plan summary b{flex:1}
+details.card.plan summary b::after{content:" ›";color:var(--soft);font-weight:400}
+details.card.plan[open] summary b::after{content:" ⌄"}
+details.card.plan .x{background:var(--fill);border:0;border-radius:50%;width:28px;height:28px;color:var(--soft);cursor:pointer;font-size:16px}
+.calt{font-size:11px;font-weight:600;color:var(--soft);background:var(--fill);border-radius:6px;padding:1px 6px;margin-left:4px}
+.icsrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:.5px solid var(--line)}
+.team .tname{font-size:17px}
+.pos small{font-size:15px;color:var(--soft);font-weight:600;margin-right:1px}
+.form{align-items:center}
+.fsum{margin-left:auto;font-size:12px}
+.tps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tp{background:var(--fill);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;min-width:0}
+.tp b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.tpl{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.tpv{font-size:13px;color:var(--tint);font-weight:600}
+.tperr{margin:6px 0 0;font-size:13px}
+.scroll{overflow-x:auto}
 </style>
 </head>
 <body>
@@ -386,7 +417,7 @@ header{padding-inline:0}header .wrap{padding-inline:20px}
     <p class="hint">WhatsApp: open a chat, tap the name, then Export chat (without media), and pick the file here.</p>
     <div id="pMsg"></div>
     <details class="card" id="draftPaste"><summary><b>Reply to any message</b> <span class="saved">· paste what they sent, get replies to copy</span></summary>
-      <label class="saved" style="display:block;margin-top:8px">Who is it from? <input id="dpWho" placeholder="Name (optional)" style="width:100%;margin-top:3px"></label>
+      <label class="saved" style="display:block;margin-top:8px">Who is it from? <input type="text" id="dpWho" placeholder="Name (optional)" style="width:100%;margin-top:3px"></label>
       <label class="saved" style="display:block;margin-top:8px">Their message <textarea id="dpText" placeholder="Paste the message or the end of the conversation here"></textarea></label>
       <div class="row"><button class="btn sm" type="button" id="dpGo">Suggest replies</button></div>
     </details>
@@ -404,12 +435,21 @@ header{padding-inline:0}header .wrap{padding-inline:20px}
     <div class="row first" style="justify-content:space-between"><span class="saved" id="spMeta"></span><button class="btn alt sm" type="button" id="spRefresh">Refresh</button></div>
     <div id="spErr"></div>
     <div id="spTeams"></div>
-    <p class="hint">Scores, tables and fixtures come from ESPN's public data. Top scorers are looked up once a day.</p>
+    <p class="hint">Scores, tables and fixtures come from ESPN's public data. Top players are looked up on the web once a day.</p>
   </section>
 
   <section id="v-settings" hidden>
     <div class="card"><h3 style="margin-top:0">Account</h3><div id="stWho"></div><div class="row" style="margin-top:10px"><a class="btn alt sm" href="/api/auth/logout" style="display:inline-flex;align-items:center;text-decoration:none">Sign out</a></div></div>
     <div class="card" id="stInstall"><h3 style="margin-top:0">Add to your Home Screen</h3><p id="stInstallTxt" style="margin:0"></p></div>
+    <div class="card"><h3 style="margin-top:0">Other calendars</h3><p style="margin:0 0 8px">Show your iCloud or Outlook calendar next to Google Calendar. Murmur only reads them.</p>
+      <div id="icsList"></div>
+      <details style="margin-top:8px"><summary class="saved">How to get the link</summary>
+        <p class="hint"><b>iCloud</b>: on iPhone, open Calendar, tap Calendars, then the ⓘ next to a calendar. Turn on <i>Public Calendar</i>, tap <i>Share Link</i>, then <i>Copy</i>. On a Mac: Calendar, right-click the calendar, Share Calendar, tick Public.</p>
+        <p class="hint"><b>Outlook</b>: on outlook.com or Outlook on the web, go to Settings, Calendar, <i>Shared calendars</i>. Under <i>Publish a calendar</i>, pick the calendar and <i>Can view all details</i>, tap Publish, then copy the <b>ICS</b> link.</p>
+        <p class="hint">Anyone who has the link can read that calendar, so keep it private. Remove it here and unpublish it to stop sharing.</p></details>
+      <label class="saved" style="display:block;margin-top:8px">Name <input type="text" id="icsName" placeholder="e.g. iCloud or Work" style="width:100%;margin-top:3px"></label>
+      <label class="saved" style="display:block;margin-top:8px">Calendar link <input type="text" id="icsUrl" placeholder="webcal://… or https://….ics" inputmode="url" autocapitalize="off" autocorrect="off" style="width:100%;margin-top:3px"></label>
+      <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="icsAdd">Add calendar</button></div><div id="icsMsg"></div></div>
     <div class="card"><h3 style="margin-top:0">Morning notification</h3><p style="margin:0 0 10px">A summary of your day every morning: to-dos due, events, routines and birthdays.</p><div class="saved" id="stPushState"></div>
       <div class="row" style="margin-top:10px"><button class="btn sm" type="button" id="stPush">Turn on</button><button class="btn alt sm" type="button" id="stTest">Send a test</button></div></div>
     <div id="stMsg"></div>
@@ -444,7 +484,7 @@ header{padding-inline:0}header .wrap{padding-inline:20px}
 <div class="db"><div class="ctx" id="dCtx"></div>
 <div class="tones" id="dTones" role="group" aria-label="Tone"></div>
 <div class="row" style="gap:8px;align-items:center"><select id="dLang" aria-label="Language"><option value="">Same language as them</option><option>English</option><option>French</option><option>Spanish</option><option>Italian</option></select>
-<input id="dExtra" placeholder="Anything to include? e.g. free Friday" style="flex:1;min-width:140px"></div>
+<input type="text" id="dExtra" placeholder="Anything to include? e.g. free Friday" style="flex:1;min-width:140px"></div>
 <div class="row" style="margin-top:10px"><button class="btn" type="button" id="dGo">Suggest replies</button><span class="saved" id="dStat"></span></div>
 <div id="dOut"></div><div class="row" id="dActs" style="margin-top:12px"></div></div></dialog>
 
@@ -508,7 +548,7 @@ async function loadCal(fromClick){
     const r=await mcp.callTool('Google Calendar','list_events',{startTime:from+'T00:00:00',endTime:addDays(from,21)+'T00:00:00',orderBy:'startTime',pageSize:120},{cache:{staleTime:300000,gcTime:3600000}});
     const evs=(r?.payload?.events)||[];const m=new Map();const push=(d,it)=>{if(!m.has(d))m.set(d,[]);m.get(d).push(it)};
     for(const e of evs){if(!e||e.status==='cancelled')continue;
-      const item={title:String(e.summary||'(No title)').slice(0,140),time:evTime(e),sort:e.start?.dateTime||'',where:String(e.location||'').slice(0,80),url:safeUrl(e.htmlLink)};
+      const item={title:String(e.summary||'(No title)').slice(0,140),time:evTime(e),sort:e.start?.dateTime||'',where:String(e.location||'').slice(0,80),url:safeUrl(e.htmlLink),cal:e.calendar?String(e.calendar).slice(0,30):''};
       if(e.start?.date){let d=validDate(e.start.date);const end=validDate(e.end?.date)||(d&&addDays(d,1));let n=0;while(d&&d<end&&n<31){push(d,item);d=addDays(d,1);n++}}
       else if(e.start?.dateTime)push(ymd(new Date(e.start.dateTime)),item)}
     for(const l of m.values())l.sort((a,b)=>(a.sort||'').localeCompare(b.sort||''));
@@ -520,7 +560,7 @@ async function loadCal(fromClick){
 function calBlock(day,compact){
   const l=cal.byDay.get(day)||[];
   if(compact)return l.map(e=>`<div class="mini evt"><span><b>${esc(e.time)}</b>${esc(e.title)}</span></div>`).join('');
-  return l.map(e=>`<div class="ev"><span class="tm">${esc(e.time)}</span><span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`:esc(e.title)}${e.where?` <span class="saved">· ${esc(e.where)}</span>`:''}</span></div>`).join('')}
+  return l.map(e=>`<div class="ev"><span class="tm">${esc(e.time)}</span><span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`:esc(e.title)}${e.where?` <span class="saved">· ${esc(e.where)}</span>`:''}${e.cal?` <span class="calt">${esc(e.cal)}</span>`:''}</span></div>`).join('')}
 
 /* ---------- routines ---------- */
 const routinesOn=day=>[...S.routines.values()].filter(r=>!r.paused&&validDays(r.days).includes(dow(day))&&!(r.skip||[]).includes(day)&&(!r.created||ymd(new Date(r.created))<=day));
@@ -529,6 +569,7 @@ function toggleRoutine(id,day){const r=S.routines.get(id);if(!r)return null;cons
 const daysLabel=a=>{a=validDays(a);if(a.length===7)return'Every day';if(a.join()==='1,2,3,4,5')return'Weekdays';if(a.join()==='0,6')return'Weekends';return a.map(i=>DN[i]).join(', ')};
 
 /* ---------- rendering ---------- */
+let openTodos=new Set();
 function todoRow(t){
   const today=todayStr();const late=!t.done&&t.due&&t.due<today;const chips=[];
   if(t.due)chips.push(`<span class="chip${late?' late':''}">${esc(nice(t.due))}</span>`);
@@ -537,14 +578,17 @@ function todoRow(t){
   if(t.source==='journal')chips.push('<span class="chip">From journal</span>');
   if(t.source==='photo')chips.push('<span class="chip">From photo</span>');
   if(t.person&&S.people.get(t.person))chips.push(`<a class="chip mail" href="#people">${esc(S.people.get(t.person).name)}</a>`);
-  const top=t.focusDay===today&&!t.done;
-  return `<li class="todo${t.done?' done':''}" data-id="${esc(t.id)}">
+  const top=t.focusDay===today&&!t.done;const open=openTodos.has(t.id);
+  // Compact by default: one line with small hints. Tap the row to open its details.
+  const hints=[t.priority==='high'?'<i class="hint-hi" title="Important"></i>':'',t.due?`<span class="hint-d${late?' late':''}">${esc(nice(t.due))}</span>`:''].join('');
+  return `<li class="todo${t.done?' done':''}${open?' open':' compact'}" data-id="${esc(t.id)}">
     <button class="chk" data-act="toggle" aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?TICK:''}</button>
-    <div class="body"><div class="t" contenteditable="true" spellcheck="true" data-act="edit">${esc(t.text)}</div>
+    <div class="body">${open?`<div class="t" contenteditable="true" spellcheck="true" data-act="edit">${esc(t.text)}</div>
     <div class="meta">${chips.join('')}<input type="date" class="chip dp" data-act="due" value="${esc(t.due||'')}" aria-label="${t.due?'Change date':'Add date'}">
-    <button class="chip" data-act="prio" type="button">${t.priority==='high'?'Not important':'Important'}</button>${t.done?'':'<button class="chip" data-act="focus" type="button">Focus 25 min</button>'}</div></div>
+    <button class="chip" data-act="prio" type="button">${t.priority==='high'?'Not important':'Important'}</button>${t.done?'':'<button class="chip" data-act="focus" type="button">Focus 25 min</button>'}<button class="chip" data-act="del" type="button">Delete</button></div>`
+    :`<button class="tline" data-act="expand" type="button" aria-expanded="false"><span class="t">${esc(t.text)}</span>${hints}</button>`}</div>
     ${t.done?'':`<button class="star${top?' on':''}" data-act="top" aria-label="${top?'Remove from top 3':'Add to top 3'}" title="Top 3 today">${STAR}</button>`}
-    <button class="del" data-act="del" aria-label="Delete">✕</button></li>`}
+    ${open?'<button class="del" data-act="expand" aria-label="Close details" aria-expanded="true">⌃</button>':''}</li>`}
 function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine${d?' done':''}" data-rid="${esc(r.id)}" data-day="${day}">
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
   <div class="body"><div class="t">${esc(r.text)}</div><div class="meta"><span class="chip">Routine · ${esc(daysLabel(r.days))}</span>${d?'':'<button class="chip" data-ract="skip" type="button">Skip today</button>'}</div></div></li>`}
@@ -581,7 +625,9 @@ function streak(){let st=0,d=todayStr();if(!S.journal.get(d)?.text)d=addDays(d,-
 function renderToday(all,open,rt){
   const today=todayStr();
   const sortT=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||((b.priority==='high')-(a.priority==='high'))||(a.created||0)-(b.created||0);
-  const p=S.meta.plan;$('planOut').innerHTML=p&&p.date===today&&p.summary?`<div class="card plan"><b>Your game plan</b><p style="margin:6px 0 0">${esc(p.summary)}</p></div>`:'';
+  const p=S.meta.plan;const openCount=[...S.todos.values()].filter(t=>!t.done).length;
+  const showPlan=p&&p.date===today&&p.summary&&!p.hidden&&openCount>0;
+  $('planOut').innerHTML=showPlan?`<details class="card plan"${p.collapsed?'':' open'}><summary><b>Your game plan</b><button class="x" type="button" data-plan="hide" aria-label="Hide today's plan">×</button></summary><p style="margin:6px 0 0">${esc(p.summary)}</p></details>`:'';
   const evs=cal.byDay.get(today)||[];
   $('calToday').innerHTML=cal.state==='on'?(evs.length?`<h2>On your calendar</h2><div class="card">${calBlock(today)}</div>`:''):
     cal.state==='loading'?'<p class="hint">Loading your calendar…</p>':
@@ -678,6 +724,7 @@ for(const el of [$('top3'),$('groups'),$('doneList'),$('pList')]){
   el.addEventListener('keydown',e=>{if(e.target.dataset.act==='edit'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
 }
 function onTodoClick(e){const b=e.target.closest('[data-act]');if(!b||b.dataset.act==='edit'||b.dataset.act==='due')return;const t=S.todos.get(b.closest('.todo').dataset.id);if(!t)return;const a=b.dataset.act,prev={...t};
+  if(a==='expand'){openTodos.has(t.id)?openTodos.delete(t.id):(openTodos.clear(),openTodos.add(t.id));render();return}
   if(a==='toggle'){put('todos',{...t,done:!t.done,doneAt:t.done?null:Date.now()});toast(t.done?'Moved back to your list':'Done: '+t.text,[{kind:'todos',prev}])}
   else if(a==='del'){del('todos',t.id);toast('Deleted: '+t.text,[{kind:'todos',prev}])}
   else if(a==='prio')put('todos',{...t,priority:t.priority==='high'?'normal':'high'});
@@ -700,6 +747,9 @@ $('photoIn').addEventListener('change',async e=>{const f=e.target.files?.[0];e.t
   catch(err){$('photoOut').innerHTML=`<div class="note err">${/^ai_/.test(err?.code||'')?esc(err.message):`Couldn't read the photo (${esc(err?.code||'error')}). Try a clearer, closer shot.`}</div>`}});
 
 /* ---------- plan my day ---------- */
+$('planOut').addEventListener('click',e=>{const p=S.meta.plan;if(!p)return;
+  if(e.target.closest('[data-plan=hide]')){e.preventDefault();S.meta.plan={...p,hidden:true};saveMeta();render();toast('Plan hidden for today',[{custom:()=>{S.meta.plan={...S.meta.plan,hidden:false};saveMeta();render()}}]);return}});
+$('planOut').addEventListener('toggle',e=>{const d=e.target.closest('details');const p=S.meta.plan;if(!d||!p)return;const c=!d.open;if(!!p.collapsed!==c){S.meta.plan={...p,collapsed:c};saveMeta()}},true);
 $('planBtn').addEventListener('click',async()=>{if(!sample){toast('Planning needs the AI key to be set up.');return}
   const b=$('planBtn');b.disabled=true;b.textContent='Planning…';const today=todayStr();
   const open=[...S.todos.values()].filter(t=>!t.done).slice(0,120).map(t=>({id:t.id,text:t.text,due:t.due,priority:t.priority}));
@@ -775,6 +825,19 @@ document.addEventListener('click',e=>{
 });
 $('dpGo').addEventListener('click',()=>{const t=$('dpText').value.trim();if(!t){$('dpText').focus();return}const who=$('dpWho').value.trim()||'them';const p=who!=='them'?findPerson(who):null;
   openDraft({kind:'reply',who,ctx:'THEM: '+t.slice(-6000),channel:'chat',personId:p?.id||null,ctxLabel:t.length>300?t.slice(0,300)+'…':t})});
+/* ---------- other calendars (iCloud, Outlook) ---------- */
+let icsFeeds=null;
+function icsMsg(t,err){$('icsMsg').innerHTML=t?`<div class="note${err?' err':''}">${t}</div>`:''}
+function renderIcs(){const l=icsFeeds||[];$('icsList').innerHTML=l.length?l.map(f=>`<div class="icsrow"><div style="flex:1;min-width:0"><b>${esc(f.name)}</b><div class="saved" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.host)}</div></div><button class="btn alt sm" type="button" data-icsdel="${esc(f.id)}">Remove</button></div>`).join(''):'<p class="saved" style="margin:0">No other calendars yet.</p>'}
+async function loadIcs(){try{icsFeeds=(await api('/api/ics')).feeds||[]}catch(e){icsFeeds=icsFeeds||[]}renderIcs()}
+$('icsAdd').addEventListener('click',async()=>{const url=$('icsUrl').value.trim();if(!url){$('icsUrl').focus();return}const b=$('icsAdd');b.disabled=true;b.textContent='Checking…';icsMsg('');
+  try{const r=await api('/api/ics',{method:'POST',body:{name:$('icsName').value.trim(),url}});$('icsUrl').value='';$('icsName').value='';
+    icsFeeds=[...(icsFeeds||[]),r.feed];renderIcs();icsMsg(`Added ${esc(r.feed.name)}: ${r.upcoming} event${r.upcoming===1?'':'s'} in the next two months.`);loadCal(true)}
+  catch(e){icsMsg(esc(e.message||'Couldn\'t add that calendar.'),true)}
+  finally{b.disabled=false;b.textContent='Add calendar'}});
+$('icsList').addEventListener('click',async e=>{const b=e.target.closest('[data-icsdel]');if(!b)return;const id=b.dataset.icsdel;
+  try{await api('/api/ics?id='+encodeURIComponent(id),{method:'DELETE'});icsFeeds=(icsFeeds||[]).filter(f=>f.id!==id);renderIcs();icsMsg('Removed. To stop sharing it completely, unpublish it in iCloud or Outlook too.');loadCal(true)}
+  catch(e){icsMsg(esc(e.message||'Couldn\'t remove it.'),true)}});
 /* ---------- focus timer ---------- */
 let F=null;
 function startFocus(t){if(F)stopFocus(false);F={id:t.id,text:t.text,left:1500,run:true,spent:0};$('fText').textContent=t.text;$('focus').hidden=false;document.body.classList.add('focusing');F.iv=setInterval(tickF,1000);tickF(true)}
@@ -1156,34 +1219,48 @@ const ord=n=>n==null?'':n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd'
 const fmtWhen=iso=>{const d=new Date(iso);if(isNaN(d))return'';return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
 const fmtDay=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
 const img=(u,cls)=>safeUrl(u)?`<img class="${cls}" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="${cls} ph"></span>`;
-async function loadSports(force){if(spLoading)return;spLoading=true;spErr='';render();
+let ldLoading=false,spFetched=false;
+const leadersStale=()=>SP&&SP.teams&&SP.teams.some(t=>{const l=(SP.leaders||{})[t.key];return !l||!l.at||Date.now()-l.at>20*3600e3});
+async function loadLeaders(force){if(!ME){setTimeout(()=>loadLeaders(force),1500);return}
+  if(ldLoading||!SP||!SP.teams||!ME.ai)return;
+  if(!force&&(!leadersStale()||SP.leadersTriedAt&&Date.now()-SP.leadersTriedAt<15*60e3))return;
+  ldLoading=true;render();
+  try{const r=await api('/api/sports',{method:'POST'});if(r&&r.teams){SP=r;cacheSave()}}
+  catch(e){SP={...SP,leadersError:e.message||'Couldn\'t look up top players.',leadersTriedAt:Date.now()}}
+  ldLoading=false;render()}
+async function loadSports(force){if(spLoading)return;spLoading=true;spFetched=true;spErr='';render();
   try{SP=await api('/api/sports'+(force?'?refresh=1':''));cacheSave()}catch(e){spErr=e.message||'Couldn\'t load sports.'}
-  spLoading=false;render()}
+  spLoading=false;render();loadLeaders(force)}
 function renderSports(){
-  if(!SP&&!spLoading&&!spErr){loadSports(false);}
-  $('spMeta').textContent=spLoading?'Updating…':SP?'Updated '+new Date(SP.updatedAt).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+  // The saved copy shows at once; fresh data is fetched once per app open.
+  if(!spFetched&&!spLoading){loadSports(false);}
+  $('spMeta').textContent=spLoading?'Updating…':ldLoading?'Looking up top players…':SP?'Updated '+new Date(SP.updatedAt).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
   $('spErr').innerHTML=spErr?`<div class="note err">${esc(spErr)}</div>`:'';
-  if(!SP){$('spTeams').innerHTML=spLoading?'<p class="empty">Loading your teams…</p>':'';return}
+  if(!SP||!SP.teams){$('spTeams').innerHTML=spLoading?'<p class="empty">Loading your teams…</p>':'';return}
   const open=new Set([...document.querySelectorAll('#spTeams details[open]')].map(d=>d.dataset.k));
   $('spTeams').innerHTML=SP.teams.map(t=>{
     if(t.error&&!t.position&&!t.last)return `<div class="card team"><div class="th"><span class="tlogo ph"></span><div><b>${esc(t.name)}</b><div class="saved">${esc(t.error)}</div></div></div></div>`;
-    const basket=t.kind==='basketball';
+    const basket=t.kind==='basketball',rugby=t.kind==='rugby';
     const pos=t.position?`${ord(t.position)} in ${esc(t.group||t.league)}`:esc(t.league);
     const sub=[pos,basket?(t.record||''):(t.points!=null?t.points+' pts':'')].filter(Boolean).join(' · ');
-    const dots=(t.form||[]).map(r=>`<i class="fd ${r}" title="${r==='W'?'Win':r==='L'?'Loss':'Draw'}">${r}</i>`).join('');
+    const form=t.form||[];const wins=form.filter(r=>r==='W').length;
+    const dots=form.map(r=>`<i class="fd ${r}" title="${r==='W'?'Win':r==='L'?'Loss':'Draw'}">${r}</i>`).join('');
     const L=t.last,N=t.next;
     const last=L?`<div class="gm"><span class="lbl">Last</span><span class="res ${L.result}">${L.result}</span><span class="gt">${esc(L.us)}–${esc(L.them)} ${L.home?'vs':'at'} ${esc(L.opponent)}</span><span class="saved">${esc(fmtDay(L.date))}</span></div>`:'';
     const next=N?`<div class="gm"><span class="lbl">Next</span>${img(N.opponentLogo,'olog')}<span class="gt">${N.home?'vs':'at'} ${esc(N.opponent)}</span><span class="saved">${esc(fmtWhen(N.date))}</span></div>`:'<div class="gm"><span class="lbl">Next</span><span class="saved">No fixture scheduled yet</span></div>';
     const cols=basket?[['W','w'],['L','l'],['PCT','pct'],['GB','gb']]:[['P','played'],['W','w'],['D','d'],['L','l'],['Pts','pts']];
     const fmt=(k,v)=>v==null?'':k==='pct'?Number(v).toFixed(3).replace(/^0/,''):esc(v);
-    const table=(t.table||[]).length?`<table class="tbl"><thead><tr><th>#</th><th class="tn">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${t.table.map(r=>`<tr class="${r.team&&(t.name||'').includes(r.team)||r.pos===t.position?'me':''}"><td>${r.pos}</td><td class="tn">${esc(r.team)}</td>${cols.map(c=>`<td>${fmt(c[1],r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="empty">${esc(t.tableError||'Table not available.')}</p>`;
-    const ld=(SP.leaders||{})[t.key]||{};
-    const lst=(title,a)=>`<div><h4>${title}</h4>${(a||[]).length?`<ol class="ldr">${a.slice(0,3).map(p=>`<li><span>${esc(p.name)}</span><b>${esc(p.value)}</b></li>`).join('')}</ol>`:`<p class="saved">${esc(SP.leadersError||'Not available yet')}</p>`}</div>`;
-    const leaders=`<div class="ldrs">${lst(basket?'Points':t.kind==='rugby'?'Top points':'Top scorers',ld.scorers)}${lst(t.kind==='rugby'?'Top try scorers':'Assists',ld.assists)}</div>`;
+    const table=(t.table||[]).length?`<table class="tbl"><thead><tr><th>#</th><th class="tn">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${t.table.map(r=>`<tr class="${r.pos===t.position?'me':''}"><td>${r.pos}</td><td class="tn">${esc(r.team)}</td>${cols.map(c=>`<td>${fmt(c[1],r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="empty">${esc(t.tableError||'Table not available.')}</p>`;
+    const ld=(SP.leaders||{})[t.key]||{};const ldErr=(SP.leadersErrors||{})[t.key]||SP.leadersError;
+    const L1=basket?'Points':rugby?'Points':'Goals',L2=basket?'Assists':rugby?'Tries':'Assists';
+    const star=(label,a)=>{const p=(a||[])[0];return `<div class="tp"><span class="tpl">${label}</span>${p?`<b>${esc(p.name)}</b><span class="tpv">${esc(p.value)}</span>`:`<span class="saved">${ldLoading?'Looking up…':'–'}</span>`}</div>`};
+    const top=`<div class="tps">${star(L1,ld.scorers)}${star(L2,ld.assists)}</div>${!ld.scorers?.length&&!ld.assists?.length&&!ldLoading&&ldErr?`<p class="saved tperr">${esc(ldErr)}</p>`:''}`;
+    const lst=(title,a)=>`<div><h4>${title}</h4>${(a||[]).length?`<ol class="ldr">${a.slice(0,3).map(p=>`<li><span>${esc(p.name)}</span><b>${esc(p.value)}</b></li>`).join('')}</ol>`:`<p class="saved">${ldLoading?'Looking up…':'Not available yet'}</p>`}</div>`;
+    const leaders=`<div class="ldrs">${lst(basket?'Points per game':rugby?'Top points':'Top scorers',ld.scorers)}${lst(basket?'Assists per game':rugby?'Top try scorers':'Top assists',ld.assists)}</div>${ld.source?`<p class="saved" style="margin:4px 0 0">Source: ${esc(ld.source)}</p>`:''}`;
     const recent=(t.recent||[]).length?`<h4>Recent results</h4>${t.recent.map(g=>`<div class="gm"><span class="res ${g.result}">${g.result}</span><span class="gt">${esc(g.us)}–${esc(g.them)} ${g.home?'vs':'at'} ${esc(g.opponent)}</span><span class="saved">${esc(fmtDay(g.date))}</span></div>`).join('')}`:'';
-    return `<div class="card team"><div class="th">${img(t.logo,'tlogo')}<div style="flex:1"><b>${esc(t.name)}</b><div class="saved">${sub}${t.stale?' · not refreshed today':''}</div></div>${t.position?`<div class="pos">${t.position}</div>`:''}</div>
-      <div class="form">${dots||'<span class="saved">No results yet</span>'}</div>${last}${next}
-      <details data-k="${esc(t.key)}"${open.has(t.key)?' open':''}><summary>Table and top players</summary>${leaders}${recent}<h4>${esc(t.group||t.league)}</h4><div class="scroll">${table}</div></details></div>`}).join('');
+    return `<div class="card team"><div class="th">${img(t.logo,'tlogo')}<div style="flex:1;min-width:0"><b class="tname">${esc(t.name)}</b><div class="saved">${sub}${t.stale?' · not refreshed today':''}</div></div>${t.position?`<div class="pos"><small>#</small>${t.position}</div>`:''}</div>
+      <div class="form">${dots||'<span class="saved">No results yet</span>'}${form.length?`<span class="saved fsum">${wins} of last ${form.length} won</span>`:''}</div>${last}${next}${top}
+      <details data-k="${esc(t.key)}"${open.has(t.key)?' open':''}><summary>Full table and top players</summary>${leaders}${recent}<h4>${esc(t.group||t.league)}</h4><div class="scroll">${table}</div></details></div>`}).join('');
 }
 
 /* ---------- settings ---------- */
@@ -1191,6 +1268,7 @@ const urlB64=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace
 const setMsg=(h,err)=>$('stMsg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:'';
 function renderSettings(){
   $('stWho').textContent=ME?ME.email:'';
+  if(icsFeeds===null&&ME){icsFeeds=[];loadIcs()}
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   $('stInstall').hidden=!!standalone;

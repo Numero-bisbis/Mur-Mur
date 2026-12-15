@@ -6,6 +6,7 @@ import gmail from "../server/gmail.js";
 import me from "../server/me.js";
 import setup from "../server/setup.js";
 import sports from "../server/sports.js";
+import ics from "../server/ics.js";
 import login from "../server/auth/login.js";
 import callback from "../server/auth/callback.js";
 import logout from "../server/auth/logout.js";
@@ -15,7 +16,7 @@ import pushSubscribe from "../server/push/subscribe.js";
 import pushTest from "../server/push/test.js";
 
 const routes = {
-  ai, calendar, data, gmail, me, setup, sports,
+  ai, calendar, data, gmail, me, setup, sports, ics,
   "auth/login": login, "auth/callback": callback, "auth/logout": logout,
   "cron/sports": cronSports, "cron/morning": cronMorning,
   "push/subscribe": pushSubscribe, "push/test": pushTest,

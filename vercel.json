@@ -38,5 +38,10 @@
       "source": "/api/:route((?!index$).*)",
       "destination": "/api/index?route=:route"
     }
-  ]
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 60
+    }
+  }
 }
