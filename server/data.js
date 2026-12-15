@@ -1,6 +1,6 @@
 // Per-user storage: one Redis hash per collection, one JSON value for settings.
 import { handler, requireUser, readBody, redis, getJSON, setJSON, userKey, httpError } from "./_lib.js";
-const KINDS = ["todos", "journal", "routines", "people"];
+const KINDS = ["todos", "journal", "routines", "people", "habits"];
 const okId = (id) => typeof id === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(id);
 
 export default handler(async (req, res) => {
@@ -13,6 +13,10 @@ export default handler(async (req, res) => {
       for (let i = 0; i < flat.length; i += 2) { try { list.push(JSON.parse(flat[i + 1])); } catch {} }
       out[k] = list;
     }
+    // Habit check-ins sent by outside apps (see server/ingest). Read-only here.
+    const hl = (await redis("HGETALL", userKey(email, "hlog"))) || [];
+    out.hlog = [];
+    for (let i = 0; i < hl.length; i += 2) { try { out.hlog.push(JSON.parse(hl[i + 1])); } catch {} }
     out.meta = await getJSON(userKey(email, "meta"), {});
     res.setHeader("Cache-Control", "no-store");
     return res.json(out);

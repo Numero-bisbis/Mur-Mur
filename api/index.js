@@ -14,12 +14,15 @@ import cronSports from "../server/cron/sports.js";
 import cronMorning from "../server/cron/morning.js";
 import pushSubscribe from "../server/push/subscribe.js";
 import pushTest from "../server/push/test.js";
+import ingest from "../server/ingest/index.js";
+import ingestToken from "../server/ingest/token.js";
 
 const routes = {
   ai, calendar, data, gmail, me, setup, sports, ics,
   "auth/login": login, "auth/callback": callback, "auth/logout": logout,
   "cron/sports": cronSports, "cron/morning": cronMorning,
   "push/subscribe": pushSubscribe, "push/test": pushTest,
+  ingest, "ingest/token": ingestToken,
 };
 
 export default async function router(req, res) {

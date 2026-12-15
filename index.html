@@ -415,6 +415,49 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 .tl .todo:last-child,.tl .ev:last-child{border-bottom:0}
 .swipehint{font-size:12px;color:var(--soft);text-align:center;margin:6px 0 0}
 @media(prefers-reduced-motion:reduce){li.todo>*{transition:none}#addDlg[open]{animation:none}}
+
+/* ===== habits ===== */
+.hsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;padding:12px}
+.hsum .big{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.hsum span{display:block;font-size:12px;color:var(--soft)}
+.hweeks{display:flex;align-items:flex-end;gap:6px;height:64px;margin:10px 4px 0;grid-column:1/-1}
+.hweeks div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--soft);height:100%;justify-content:flex-end}
+.hweeks i{display:block;width:100%;max-width:22px;background:var(--tint);border-radius:4px 4px 2px 2px;min-height:2px;opacity:.85}
+.hab{padding:12px 14px}
+.hab .hh{display:flex;align-items:center;gap:10px}
+.hab .hn{flex:1;min-width:0}
+.hab .hn b{font-size:17px;display:block}
+.hab .hn small{color:var(--soft);font-size:12px}
+.hab .pct{font-size:22px;font-weight:700;text-align:right;line-height:1}
+.hab .pct small{display:block;font-size:11px;color:var(--soft);font-weight:500}
+.hab .stk{font-size:13px;font-weight:600;color:var(--soft);white-space:nowrap}
+.hab .stk b{color:var(--ink);font-size:15px}
+.hdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:12px 0 6px}
+.hday{all:unset;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--soft);cursor:pointer}
+.hday i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid light-dark(#d1d1d6,#48484a);font-style:normal;color:#fff;font-size:12px;box-sizing:border-box}
+.hday.off i{border-style:dashed;opacity:.45}
+.hday.done i{background:var(--tint);border-color:var(--tint)}
+.hday.skip i{background:var(--fill);border-color:transparent;color:var(--soft)}
+.hday.miss i{border-color:light-dark(#e3a39a,#7a3a33)}
+.hday.today span{color:var(--ink);font-weight:700}
+.hday:focus-visible i{outline:2px solid var(--tint);outline-offset:2px}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:minmax(10px,15px);justify-content:space-between;gap:3px;margin:8px 0 4px;overflow-x:auto;padding-bottom:2px}
+.heat b{all:unset;width:100%;aspect-ratio:1;border-radius:3px;background:var(--fill);cursor:pointer;display:block}
+.heat b.done{background:var(--tint)}
+.heat b.miss{background:light-dark(#f1d4cf,#4a2724)}
+.heat b.skip{background:light-dark(#e5e5ea,#3a3a3c);outline:1px dashed var(--soft);outline-offset:-2px}
+.heat b.off{opacity:.35}
+.heat b.fut{visibility:hidden}
+.heat b.plan{outline:1.5px solid var(--tint);outline-offset:-1.5px;background:none}
+.hkey{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--soft);align-items:center}
+.hkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.hnote{font-size:13px;color:var(--soft);margin:6px 0 0}.hnote b{color:var(--ink)}
+.hsrc{font-size:12px;color:var(--soft);margin-top:4px}
+.hab details{margin-top:8px}
+.hab details summary{font-size:13px;color:var(--soft);cursor:pointer}
+.hab .hlog{display:flex;gap:6px;align-items:center;margin-top:6px}
+.hab .hlog input{width:76px;height:34px;min-height:0;padding:0 10px;border:0;border-radius:10px;background:var(--fill);box-shadow:none;font-size:15px}
+#hForm .row{margin-top:8px}
 </style>
 </head>
 <body>
@@ -423,6 +466,7 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
   <div class="logo" aria-hidden="true">m</div>
   <a href="#today" data-v="today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tip">Today</span></a>
   <a href="#week" data-v="week" aria-label="Week and routines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tip">Week &amp; routines</span></a>
+  <a href="#habits" data-v="habits" aria-label="Habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span class="tip">Habits</span></a>
   <a href="#journal" data-v="journal" aria-label="Journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/></svg><span class="tip">Journal</span></a>
   <a href="#inbox" data-v="inbox" aria-label="Email to-dos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="dot" id="nSugg" hidden>0</span><span class="tip">Email to-dos</span></a>
   <a href="#people" data-v="people" aria-label="Relationships"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/></svg><span class="dot" id="nWait" hidden>0</span><span class="tip">Relationships</span></a>
@@ -469,6 +513,20 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
       <div class="row" style="justify-content:space-between"><div class="dchips" id="rDays"></div><button class="btn" type="submit">Add routine</button></div>
     </form>
     <ul class="list" id="rList"></ul>
+  </section>
+
+  <section id="v-habits" hidden>
+    <div class="card hsum" id="hSum"></div>
+    <div id="hList"></div>
+    <details class="card" id="hAddBox"><summary><b>New habit</b></summary>
+      <form id="hForm">
+        <div class="row"><input type="text" id="hName" placeholder="e.g. Meditate, Spanish lesson" required maxlength="60" style="flex:1"></div>
+        <div class="row"><div class="dchips" id="hDays"></div></div>
+        <div class="row"><span class="saved">Daily goal (optional)</span><input type="number" id="hTarget" min="1" max="999" style="width:80px"><select id="hUnit" aria-label="Unit"><option value="">none</option><option value="min">minutes</option><option value="pages">pages</option><option value="times">times</option></select></div>
+        <div class="row"><button class="btn sm" type="submit">Add habit</button></div>
+      </form>
+    </details>
+    <p class="hint">Tap a day to mark it done. Tap again to skip it (a skip doesn't break your streak), and once more to clear it. Only planned days count towards your score.</p>
   </section>
 
   <section id="v-journal" hidden>
@@ -542,6 +600,17 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 
   <section id="v-settings" hidden>
     <div class="card"><h3 style="margin-top:0">Account</h3><div id="stWho"></div><div class="row" style="margin-top:10px"><a class="btn alt sm" href="/api/auth/logout" style="display:inline-flex;align-items:center;text-decoration:none">Sign out</a></div></div>
+    <div class="card" id="stConnect"><h3 style="margin-top:0">Connect your apps</h3>
+      <p style="margin:0 0 8px">Let Gym Bro, your language app or an iPhone Shortcut tick off habits for you. They use a private key that only works for sending habit check-ins.</p>
+      <div id="cnStatus" class="saved"></div>
+      <div id="cnKey"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="cnMake">Make a key</button><button class="btn alt sm" type="button" id="cnOff" hidden>Turn off</button></div>
+      <details style="margin-top:8px"><summary class="saved">What to give your apps</summary>
+        <p class="hint">Send a POST to <code id="cnUrl"></code> with the header <code>Authorization: Bearer YOUR_KEY</code> and a body like<br><code>{"habit":"gym","date":"2026-12-15","done":true,"source":"Gym Bro"}</code></p>
+        <p class="hint"><b>Gym Bro</b>: send <code>"planned":true</code> for each training day in your plan, and <code>"done":true</code> when you log a workout. Once Gym Bro sends plans, your Gym score follows its training days.<br>
+        <b>Language app</b>: when the day's lesson is finished, send <code>{"habit":"language","date":"…","done":true,"source":"Language app"}</code>. Add a habit called "Language" first.<br>
+        <b>Reading</b>: Kindle has no way to share reading time. Log it here or by voice ("read 20 minutes"), or make an iPhone Shortcut automation, for example when the Kindle app closes, that asks "Minutes read?" and sends <code>{"habit":"reading","date":"…","value":20,"unit":"min","source":"Kindle"}</code>.</p>
+      </details></div>
     <div class="card" id="stInstall"><h3 style="margin-top:0">Add to your Home Screen</h3><p id="stInstallTxt" style="margin:0"></p></div>
     <div class="card"><h3 style="margin-top:0">Other calendars</h3><p style="margin:0 0 8px">Show your iCloud or Outlook calendar next to Google Calendar. Murmur only reads them.</p>
       <div id="icsList"></div>
@@ -630,10 +699,10 @@ const mondayOf=s=>{const d=dow(s);return addDays(s,d===0?-6:1-d)};
 const validDays=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort():[];
 
 /* ---------- state ---------- */
-const KINDS=['todos','journal','routines','people'];
-const S={todos:new Map(),journal:new Map(),routines:new Map(),people:new Map(),meta:{suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''},ready:false};
+const KINDS=['todos','journal','routines','people','habits'];
+const S={todos:new Map(),journal:new Map(),routines:new Map(),people:new Map(),habits:new Map(),hlog:new Map(),meta:{suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''},ready:false};
 let base=null,LS=null;try{LS=window.localStorage;LS.getItem('x')}catch(e){LS=null}
-const lsSave=()=>{if(base||!LS)return;try{LS.setItem('murmur',JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],meta:S.meta}))}catch(e){}};
+const lsSave=()=>{if(base||!LS)return;try{LS.setItem('murmur',JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],habits:[...S.habits.values()],meta:S.meta}))}catch(e){}};
 const lsLoad=()=>{if(!LS)return;try{const o=JSON.parse(LS.getItem('murmur')||'null');if(!o)return;for(const k of KINDS)o[k]?.forEach(x=>S[k].set(x.id,x));Object.assign(S.meta,o.meta||{})}catch(e){}};
 const writing=new Map();
 let cacheT=0;const queueCache=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>cacheSave(),400)};
@@ -706,8 +775,8 @@ function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine 
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
   <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(r.text)}</span><span class="hint-s" title="${esc(daysLabel(r.days))}">Routine</span>${d?'':'<button class="chip" data-ract="skip" type="button" style="font-size:12px;padding:2px 8px">Skip</button>'}</div></div></li>`}
 let editing=false,weekStart=null,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
-const VIEWS=['today','week','journal','inbox','people','sports','insights','settings'];
-const TITLES={today:'Today',week:'Your week',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',insights:'Insights',settings:'Settings'};
+const VIEWS=['today','week','habits','journal','inbox','people','sports','insights','settings'];
+const TITLES={today:'Today',week:'Your week',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',insights:'Insights',settings:'Settings'};
 const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
 function render(){
   const today=todayStr(),v=view();
@@ -722,6 +791,7 @@ function render(){
   $('sStreak').textContent=streak();
   if(v==='today')renderToday(all,open,rt);
   if(v==='week')renderWeek();
+  if(v==='habits')renderHabits();
   if(v==='journal')renderJournal();
   if(v==='inbox')renderInbox();
   if(v==='insights')renderInsights();
@@ -753,10 +823,12 @@ function renderToday(all,open,rt){
   const tops=open.filter(t=>t.focusDay===today).sort(sortT);
   const dueNow=open.filter(t=>t.focusDay!==today&&t.due&&t.due<=today).sort(sortT);
   const rOpen=rt.filter(r=>!rDone(r,today)),rDoneL=rt.filter(r=>rDone(r,today));
+  const habs=activeHabits().map(h=>[h,hState(h,today,planMode(h))]).filter(([,x])=>(x.sched&&x.st!=='skip')||x.st==='done');
+  const hOpen=habs.filter(([,x])=>x.st!=='done').map(([h])=>h),hDoneL=habs.filter(([,x])=>x.st==='done').map(([h])=>h);
   const clock=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
   let h=allDay.map(e=>evRow(e,'allday')).join('')+past.map(e=>evRow(e,'past')).join('');
   h+=`<div class="now">NOW · ${esc(clock)}</div>`+live.map(e=>evRow(e,'live')).join('');
-  const nowItems=tops.map(todoRow).join('')+dueNow.map(todoRow).join('')+rOpen.map(r=>routineRow(r,today)).join('')+rDoneL.map(r=>routineRow(r,today)).join('');
+  const nowItems=tops.map(todoRow).join('')+dueNow.map(todoRow).join('')+hOpen.map(h=>habitRow(h,today)).join('')+rOpen.map(r=>routineRow(r,today)).join('')+hDoneL.map(h=>habitRow(h,today)).join('')+rDoneL.map(r=>routineRow(r,today)).join('');
   h+=nowItems?`<ul class="list">${nowItems}</ul>`:`<div class="clear">${open.length?'Nothing due today. Pick something from below, or star it for your top 3.':'All clear for today.'}</div>`;
   if(later.length)h+=`<div class="sub">Later today</div>`+later.map(e=>evRow(e)).join('');
   const calNote=cal.state==='loading'?'<p class="hint">Loading your calendar…</p>':
@@ -839,6 +911,93 @@ function banner(html,err){$('banner').innerHTML=html?`<div class="note${err?' er
 function showErr(m){banner(esc(m),true)}
 addEventListener('hashchange',()=>{$('jOut').dataset.keep='';render();scrollTo(0,0)});
 
+/* ---------- habits ---------- */
+// A habit: {id,name,key,days:[0-6],target,unit,created,archived,log:{YYYY-MM-DD:{s:'done'|'skip'|'miss',v?}}}
+// Outside apps (Gym Bro, a language app, Shortcuts) send check-ins to /api/ingest; they arrive in S.hlog as {key,date,done,planned,value,source}.
+// Your own taps always win over what an app sent.
+let hFormDays=new Set([0,1,2,3,4,5,6]);
+const HDEF=[{name:'Gym',key:'gym',days:[1,3,5]},{name:'Piano',key:'piano',days:[0,1,2,3,4,5,6],target:15,unit:'min'},{name:'Reading',key:'reading',days:[0,1,2,3,4,5,6],target:20,unit:'min'}];
+function seedHabits(){if(S.habits.size||S.meta.habitsSeeded)return;S.meta.habitsSeeded=true;saveMeta();
+  HDEF.forEach((h,i)=>put('habits',{id:'h_'+h.key,name:h.name,key:h.key,days:h.days,target:h.target||null,unit:h.unit||'',created:Date.now()-i,archived:false,log:{}}))}
+const slugKey=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'habit';
+const activeHabits=()=>[...S.habits.values()].filter(h=>!h.archived).sort((a,b)=>(a.created||0)-(b.created||0));
+function planMode(h){const from=addDays(todayStr(),-42);for(const e of S.hlog.values())if(e.key===h.key&&e.planned&&e.date>=from)return true;return false}
+function hState(h,d,pm){const m=h.log?.[d],x=S.hlog.get(h.key+'|'+d);
+  const start=ymd(new Date(h.created||0));
+  const sched=d>=start&&(pm?!!x?.planned:validDays(h.days).includes(dow(d)));
+  const st=m?.s||(x?.done?'done':null);
+  return{sched,st,v:m?.v??x?.value??null,unit:x?.unit,src:!m&&x?(x.source||'app'):null,pre:d<start}}
+function hStats(h){const today=todayStr(),pm=planMode(h);
+  const adh=n=>{let num=0,den=0;for(let i=0;i<n;i++){const d=addDays(today,-i),s=hState(h,d,pm);if(s.pre)break;if(d===today&&s.st!=='done')continue;if(!s.sched||s.st==='skip')continue;den++;if(s.st==='done')num++}return{num,den,pct:den?Math.round(num*100/den):null}};
+  let streak=0;for(let i=0;i<730;i++){const d=addDays(today,-i),s=hState(h,d,pm);if(s.pre)break;
+    if(s.st==='done'){streak++;continue}if(i===0||!s.sched||s.st==='skip')continue;break}
+  let best=0,run=0;for(let i=364;i>=0;i--){const d=addDays(today,-i),s=hState(h,d,pm);if(s.pre)continue;if(s.st==='done'){run++;best=Math.max(best,run)}else if(s.sched&&s.st!=='skip'&&i>0)run=0}
+  const y=hState(h,addDays(today,-1),pm),t=hState(h,today,pm);
+  const twice=y.sched&&y.st!=='done'&&y.st!=='skip'&&t.sched&&t.st!=='done';
+  return{pm,w:adh(7),m:adh(30),streak,best,twice,today:t}}
+function cycleHabit(h,d){const pm=planMode(h),s=hState(h,d,pm),x=S.hlog.get(h.key+'|'+d);const log={...(h.log||{})};const prev={...h,log:{...(h.log||{})}};
+  if(s.st==='done')log[d]={s:'skip'};else if(s.st==='skip'){if(x?.done)log[d]={s:'miss'};else delete log[d]}else log[d]={s:'done',...(log[d]?.v!=null?{v:log[d].v}:{})};
+  put('habits',{...h,log});return{kind:'habits',prev}}
+function toggleHabit(h,d){const s=hState(h,d,planMode(h)),x=S.hlog.get(h.key+'|'+d);const prev={...h,log:{...(h.log||{})}};const log={...(h.log||{})};
+  if(s.st==='done'){if(x?.done)log[d]={s:'miss'};else delete log[d]}else log[d]={s:'done',...(log[d]?.v!=null?{v:log[d].v}:{})};
+  put('habits',{...h,log});return{kind:'habits',prev}}
+const H_LBL={done:'done',skip:'skipped',miss:'not done'};
+function habitRow(h,d){const s=hState(h,d,planMode(h)),done=s.st==='done';return `<li class="todo routine compact${done?' done':''}" data-hid="${esc(h.id)}" data-day="${d}">
+  <button class="chk" data-hact="toggle" aria-label="${done?'Mark not done':'Mark done'}">${done?TICK:''}</button>
+  <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(h.name)}${h.target?` <span class="saved">${h.target} ${esc(h.unit||'')}</span>`:''}</span><span class="hint-s">Habit</span></div></div></li>`}
+function renderHabits(){const today=todayStr();if(S.ready)seedHabits();
+  const hs=activeHabits();
+  // overview: this week, last 30 days, last 8 weeks
+  let wn=0,wd=0,mn=0,md=0;const st=new Map(hs.map(h=>[h.id,hStats(h)]));
+  for(const x of st.values()){wn+=x.w.num;wd+=x.w.den;mn+=x.m.num;md+=x.m.den}
+  const mon=mondayOf(today),weeks=[];
+  for(let k=7;k>=0;k--){const ws=addDays(mon,-7*k);let n=0,dn=0;for(const h of hs){const pm=st.get(h.id).pm;for(let i=0;i<7;i++){const d=addDays(ws,i);if(d>today)break;const s=hState(h,d,pm);if(s.pre||!s.sched||s.st==='skip'||(d===today&&s.st!=='done'))continue;dn++;if(s.st==='done')n++}}weeks.push({ws,p:dn?Math.round(n*100/dn):0,dn})}
+  const best=Math.max(0,...[...st.values()].map(x=>x.streak));
+  $('hSum').innerHTML=hs.length?`<div><div class="big">${wd?Math.round(wn*100/wd)+'%':'–'}</div><span>this week</span></div><div><div class="big">${md?Math.round(mn*100/md)+'%':'–'}</div><span>last 30 days</span></div><div><div class="big">${best}</div><span>best current streak</span></div>
+    <div class="hweeks" aria-label="Last 8 weeks">${weeks.map(w=>`<div title="Week of ${esc(nice(w.ws))}: ${w.dn?w.p+'%':'nothing planned'}"><i style="height:${w.dn?Math.max(3,w.p):0}%"></i>${parseYmd(w.ws).getDate()}/${parseYmd(w.ws).getMonth()+1}</div>`).join('')}</div>`:'<p class="empty" style="grid-column:1/-1">Add a habit below to start tracking.</p>';
+  const last7=[...Array(7)].map((_,i)=>addDays(today,i-6));
+  const hmStart=addDays(mondayOf(today),-7*11);
+  $('hList').innerHTML=hs.map(h=>{const x=st.get(h.id),pm=x.pm;
+    const days=last7.map(d=>{const s=hState(h,d,pm);const cls=s.st==='done'?'done':s.st==='skip'?'skip':(s.sched&&d<today?'miss':'');
+      return `<button class="hday ${cls}${s.sched?'':' off'}${d===today?' today':''}" type="button" data-hd="${d}" aria-label="${esc(nice(d))}: ${s.st?H_LBL[s.st]:s.sched?'planned':'not planned'}${s.src?' (from '+esc(s.src)+')':''}"><i>${s.st==='done'?(s.v?esc(String(s.v)):TICK):s.st==='skip'?'–':''}</i><span>${d===today?'Today':DN[dow(d)].slice(0,2)}</span></button>`}).join('');
+    let heat='';for(let i=0;i<84;i++){const d=addDays(hmStart,i);if(d>today){heat+='<b class="fut"></b>';continue}const s=hState(h,d,pm);
+      const c=s.pre?'off':s.st==='done'?'done':s.st==='skip'?'skip':s.sched&&d<today?'miss':s.sched?'plan':'off';
+      heat+=`<b class="${c}" data-hd="${d}" title="${esc(nice(d))}${s.st?': '+H_LBL[s.st]:s.sched?': planned':''}${s.v?' · '+s.v+' '+esc(s.unit||h.unit||''):''}${s.src?' · from '+esc(s.src):''}"></b>`}
+    const futurePlans=pm?[...S.hlog.values()].filter(e=>e.key===h.key&&e.planned&&e.date>=today&&e.date<=addDays(today,6)).length:0;
+    const lastSrc=[...S.hlog.values()].filter(e=>e.key===h.key).sort((a,b)=>(b.at||0)-(a.at||0))[0];
+    const sched=pm?`Planned in ${esc(lastSrc?.source||'your app')}`:esc(daysLabel(h.days));
+    return `<div class="card hab" data-hab="${esc(h.id)}"><div class="hh"><div class="hn"><b>${esc(h.name)}</b><small>${sched}${h.target?` · ${h.target} ${esc(h.unit||'')} a day`:''}</small></div>
+      <div class="stk" title="Best: ${x.best}"><b>${x.streak}</b> day streak</div><div class="pct">${x.m.pct==null?'–':x.m.pct+'%'}<small>30 days</small></div></div>
+      <div class="hdays">${days}</div>
+      ${x.twice?'<p class="hnote">Missed yesterday. <b>Never miss twice</b>: today counts.</p>':''}
+      <div class="heat" aria-label="Last 12 weeks">${heat}</div>
+      <div class="hkey"><span><i style="background:var(--tint)"></i>Done</span><span><i style="background:light-dark(#f1d4cf,#4a2724)"></i>Missed</span><span><i style="outline:1px dashed var(--soft);outline-offset:-2px;background:var(--fill)"></i>Skipped</span><span>This week ${x.w.num}/${x.w.den}</span></div>
+      ${pm||lastSrc?`<div class="hsrc">${lastSrc?`Last update from ${esc(lastSrc.source||'an app')}: ${esc(nice(lastSrc.date))}${lastSrc.note?' · '+esc(lastSrc.note):''}`:''}${pm?` · ${futurePlans} planned in the next 7 days`:''}</div>`:''}
+      ${h.unit?`<div class="hlog"><span class="saved">Today</span><input type="number" min="0" max="9999" inputmode="numeric" data-hv="${today}" value="${x.today.v??''}" placeholder="0" aria-label="${esc(h.unit)} today"><span class="saved">${esc(h.unit)}</span></div>`:''}
+      <details><summary>Edit</summary>
+        <div class="row" style="margin-top:8px"><input type="text" data-hf="name" value="${esc(h.name)}" maxlength="60" style="flex:1" aria-label="Name"></div>
+        <div class="row"><div class="dchips">${[1,2,3,4,5,6,0].map(i=>`<button class="dchip" type="button" style="width:32px;height:32px;font-size:12px" data-hdt="${i}" aria-pressed="${validDays(h.days).includes(i)}" aria-label="${DN[i]}">${DN[i].slice(0,2)}</button>`).join('')}</div></div>
+        <div class="row"><span class="saved">Daily goal</span><input type="number" data-hf="target" min="1" max="999" value="${h.target||''}" style="width:80px"><select data-hf="unit" aria-label="Unit">${[['','none'],['min','minutes'],['pages','pages'],['times','times']].map(([v,l])=>`<option value="${v}"${(h.unit||'')===v?' selected':''}>${l}</option>`).join('')}</select></div>
+        <div class="row"><span class="saved">Key for other apps: <b>${esc(h.key)}</b></span></div>
+        <div class="row"><button class="btn alt sm" type="button" data-hact="archive">Stop tracking</button></div>
+      </details></div>`}).join('');
+  $('hDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button class="dchip" type="button" data-hfd="${i}" aria-pressed="${hFormDays.has(i)}" aria-label="${DN[i]}">${DN[i].slice(0,2)}</button>`).join('')}
+$('hList').addEventListener('click',e=>{const card=e.target.closest('[data-hab]');if(!card)return;const h=S.habits.get(card.dataset.hab);if(!h)return;
+  const c=e.target.closest('[data-hd]');if(c){const d=c.dataset.hd;if(d>todayStr())return;const u=cycleHabit(h,d);const ns=hState(S.habits.get(h.id),d,planMode(h)).st;toast(`${h.name}, ${nice(d)}: ${ns?H_LBL[ns]:'cleared'}`,[u]);return}
+  const dt=e.target.closest('[data-hdt]');if(dt){const i=Number(dt.dataset.hdt);const s=new Set(validDays(h.days));s.has(i)?s.delete(i):s.add(i);if(!s.size)return;put('habits',{...h,days:[...s].sort()});return}
+  if(e.target.closest('[data-hact=archive]')){const prev={...h};put('habits',{...h,archived:true});toast('Stopped tracking '+h.name,[{kind:'habits',prev}])}});
+$('hList').addEventListener('change',e=>{const card=e.target.closest('[data-hab]');if(!card)return;const h=S.habits.get(card.dataset.hab);if(!h)return;
+  const v=e.target.closest('[data-hv]');if(v){const d=v.dataset.hv,n=Math.max(0,Math.min(9999,Number(v.value)||0));const log={...(h.log||{})};
+    if(n>0)log[d]={s:'done',v:n};else if(log[d]?.v!=null)delete log[d];put('habits',{...h,log});return}
+  const f=e.target.dataset.hf;if(!f)return;
+  if(f==='name'){const n=e.target.value.trim();if(n)put('habits',{...h,name:n.slice(0,60)})}
+  else if(f==='target'){const n=Number(e.target.value);put('habits',{...h,target:n>0?Math.min(999,n):null})}
+  else if(f==='unit')put('habits',{...h,unit:e.target.value})});
+$('hDays').addEventListener('click',e=>{const b=e.target.closest('[data-hfd]');if(!b)return;const i=Number(b.dataset.hfd);hFormDays.has(i)?hFormDays.delete(i):hFormDays.add(i);render()});
+$('hForm').addEventListener('submit',e=>{e.preventDefault();const n=$('hName').value.trim();if(!n||!hFormDays.size)return;
+  let key=slugKey(n);const used=new Set([...S.habits.values()].map(h=>h.key));let k=key,i=2;while(used.has(k))k=key+'-'+i++;
+  const t=Number($('hTarget').value);const h={id:uid(),name:n.slice(0,60),key:k,days:[...hFormDays].sort(),target:t>0?Math.min(999,t):null,unit:$('hUnit').value,created:Date.now(),archived:false,log:{}};
+  put('habits',h);$('hName').value='';$('hTarget').value='';$('hAddBox').open=false;toast('Tracking '+h.name,[{kind:'habits',id:h.id,prev:null}])});
 /* ---------- to-dos ---------- */
 function newTodo(text,o={}){return{id:uid(),text:String(text).trim().slice(0,300),done:false,due:validDate(o.due),priority:o.priority==='high'?'high':'normal',created:Date.now(),source:o.source||'manual',from:o.from||null,url:o.url||null,threadId:o.threadId||null,focusDay:null}}
 /* ---------- add sheet ---------- */
@@ -868,11 +1027,11 @@ $('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('sText')
 {let sw=null;
   const reset=li=>{li.classList.remove('swiping','arm');li.style.removeProperty('--dx');delete li.dataset.dir};
   document.addEventListener('pointerdown',e=>{const li=e.target.closest('main li.todo');if(!li||li.classList.contains('open')||e.button>0||e.target.closest('input,select,[contenteditable],a'))return;
-    if(!li.dataset.id&&!li.dataset.rid)return;sw={li,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId}});
+    if(!li.dataset.id&&!li.dataset.rid&&!li.dataset.hid)return;sw={li,x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId}});
   document.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;const dx=e.clientX-sw.x,dy=e.clientY-sw.y;
     if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}if(Math.abs(dx)<12)return;sw.on=true;swiping=true;try{sw.li.setPointerCapture(e.pointerId)}catch{}}
     const li=sw.li,w=li.offsetWidth,r=dx>0;sw.dx=dx;li.classList.add('swiping');li.dataset.dir=r?'r':'l';
-    const isR=!!li.dataset.rid,done=li.classList.contains('done');
+    const isR=!!(li.dataset.rid||li.dataset.hid),done=li.classList.contains('done');
     li.dataset.sw=r?(done?(isR?'Not done':'Back to list'):'Done'):(isR?'Skip today':'Delete');
     li.style.setProperty('--dx',Math.max(-w,Math.min(w,dx))+'px');li.classList.toggle('arm',Math.abs(dx)>Math.min(110,w*.33));e.preventDefault()},{passive:false});
   const end=e=>{if(!sw||e.pointerId!==sw.id)return;const s0=sw;sw=null;if(!s0.on)return;swallow=Date.now();swiping=false;
@@ -885,6 +1044,10 @@ $('addForm').addEventListener('submit',e=>{e.preventDefault();const v=$('sText')
   // a swipe must not also count as a tap
   document.addEventListener('click',e=>{if(Date.now()-swallow<350&&e.target.closest('li.todo')){e.stopPropagation();e.preventDefault()}},true)}
 function swipeAct(li,right){
+  if(li.dataset.hid){const h=S.habits.get(li.dataset.hid);const d=li.dataset.day||todayStr();if(!h){render();return}
+    if(right){const u=toggleHabit(h,d);toast(hState(S.habits.get(h.id),d,planMode(h)).st==='done'?'Nice. '+h.name+' done.':h.name+' marked not done',[u])}
+    else{const prev={...h,log:{...(h.log||{})}};put('habits',{...h,log:{...(h.log||{}),[d]:{s:'skip'}}});toast('Skipped '+h.name+' today',[{kind:'habits',prev}])}
+    return}
   if(li.dataset.rid){const r=S.routines.get(li.dataset.rid);const day=li.dataset.day||todayStr();if(!r){render();return}
     if(right){const was=rDone(r,day);const u=toggleRoutine(r.id,day);toast(was?r.text+' marked not done':'Nice. '+r.text+' done.',[u])}
     else{const prev={...r};put('routines',{...r,skip:[...new Set([...(r.skip||[]),day])].slice(-200)});toast('Skipped '+r.text+' today',[{kind:'routines',prev}])}
@@ -906,6 +1069,7 @@ function onTodoClick(e){const b=e.target.closest('[data-act]');if(!b||b.dataset.
   else if(a==='prio')put('todos',{...t,priority:t.priority==='high'?'normal':'high'});
   else if(a==='top')put('todos',{...t,focusDay:t.focusDay===todayStr()?null:todayStr()});
   else if(a==='focus')startFocus(t)}
+$('tl').addEventListener('click',e=>{const hb=e.target.closest('[data-hact=toggle]');if(hb){const li=hb.closest('[data-hid]');const h=S.habits.get(li.dataset.hid);if(!h)return;const u=toggleHabit(h,li.dataset.day);if(hState(S.habits.get(h.id),li.dataset.day,planMode(h)).st==='done')toast('Nice. '+h.name+' done.',[u]);return}});
 $('tl').addEventListener('click',e=>{const b=e.target.closest('[data-ract]');if(!b)return;const li=b.closest('[data-rid]');const r=S.routines.get(li.dataset.rid);if(!r)return;const day=li.dataset.day;
   if(b.dataset.ract==='toggle'){const was=rDone(r,day);const u=toggleRoutine(r.id,day);if(!was)toast('Nice. '+r.text+' done.',[u])}
   else if(b.dataset.ract==='skip'){const prev={...r};put('routines',{...r,skip:[...new Set([...(r.skip||[]),day])].slice(-200)});toast('Skipped '+r.text+' today',[{kind:'routines',prev}])}});
@@ -1106,6 +1270,7 @@ async function runCommand(said,where){
 Today is ${today}, a ${weekday()}. The user is on the "${where}" screen.
 To-dos (JSON): ${JSON.stringify(todos)}
 Routines (JSON, days use 0=Sunday..6=Saturday): ${JSON.stringify(routines)}
+Habits (JSON): ${JSON.stringify(activeHabits().map(h=>({id:h.id,name:h.name,unit:h.unit||null,doneToday:hState(h,today,planMode(h)).st==='done'})))}
 People (JSON): ${JSON.stringify([...S.people.values()].slice(0,200).map(p=>({id:p.id,name:p.name,birthday:p.birthday||null})))}
 Today's journal so far: ${JSON.stringify((S.journal.get(today)?.text||'').slice(-1200))}
 ${last?`Previous command a moment ago: ${JSON.stringify(last.said)} -> ${JSON.stringify(last.reply)}. If the user is correcting it ("actually make that Thursday", "no, the other one"), update what was just created or changed instead of adding new items.`:''}
@@ -1123,8 +1288,10 @@ Action shapes:
 {"type":"journal_append","text":"the user's words, lightly cleaned up, first person"}
 {"type":"add_person","name":"...","birthday"?:"MM-DD","email"?:string,"tag"?:"Family"|"Friend"|"Partner"|"Work"|"Other"}
 {"type":"update_person","id":"...","birthday"?:"MM-DD","email"?:string,"notes_append"?:string,"tag"?:string}
+{"type":"log_habit","id":"habit id","date":"YYYY-MM-DD","status":"done"|"skip"|"clear","value"?:number}  (the user did, skipped or wants to undo a tracked habit, e.g. "did 30 min of piano", "read 20 pages yesterday", "went to the gym")
+{"type":"add_habit","name":"...","days":[0-6],"target"?:number,"unit"?:"min"|"pages"|"times"}  (only when they ask to track a new habit)
 {"type":"log_contact","id":"..."}  (the user caught up with or spoke to this person today)
-Rules: match existing items by meaning, not exact words. Resolve relative dates to real dates. Something that repeats ("every Monday", "daily", "each weekday") is a routine, not a to-do. Several things in one sentence become several actions. "top" means one of today's top priorities. If the user is describing their day or feelings, or is on the journal screen and isn't clearly giving an instruction, use journal_append. If nothing fits, return no actions and say why in reply.`;
+Rules: match existing items by meaning, not exact words. If what they did matches a tracked habit (Habits list), use log_habit, not a routine or to-do. Resolve relative dates to real dates. Something that repeats ("every Monday", "daily", "each weekday") is a routine, not a to-do. Several things in one sentence become several actions. "top" means one of today's top priorities. If the user is describing their day or feelings, or is on the journal screen and isn't clearly giving an instruction, use journal_append. If nothing fits, return no actions and say why in reply.`;
   try{
     const r=await sample.json(prompt,{modelTier:'quick'});
     const acts=Array.isArray(r?.actions)?r.actions:[];const undo=[];
@@ -1136,6 +1303,10 @@ Rules: match existing items by meaning, not exact words. Resolve relative dates 
         case'complete_todo':if(t){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,done:true,doneAt:Date.now()})}break;
         case'reopen_todo':if(t){undo.push({kind:'todos',prev:{...t}});put('todos',{...t,done:false,doneAt:null})}break;
         case'delete_todo':if(t){undo.push({kind:'todos',prev:{...t}});del('todos',t.id)}break;
+        case'log_habit':{const h=a.id?S.habits.get(String(a.id)):null;const d=validDate(a.date)||today;if(h&&d<=today){const prev={...h,log:{...(h.log||{})}};const log={...(h.log||{})};const v=Number(a.value);
+          if(a.status==='skip')log[d]={s:'skip'};else if(a.status==='clear')delete log[d];else log[d]={s:'done',...(v>0?{v:Math.min(9999,v)}:{})};put('habits',{...h,log});undo.push({kind:'habits',prev})}break}
+        case'add_habit':{const ds=validDays(a.days);if(typeof a.name==='string'&&a.name.trim()&&ds.length){const used=new Set([...S.habits.values()].map(x=>x.key));let k=slugKey(a.name),j=2;const k0=k;while(used.has(k))k=k0+'-'+j++;const t=Number(a.target);
+          const n={id:uid(),name:a.name.trim().slice(0,60),key:k,days:ds,target:t>0?Math.min(999,t):null,unit:['min','pages','times'].includes(a.unit)?a.unit:'',created:Date.now(),archived:false,log:{}};put('habits',n);undo.push({kind:'habits',id:n.id,prev:null})}break}
         case'add_routine':{const ds=validDays(a.days);if(typeof a.text==='string'&&a.text.trim()&&ds.length){const n={id:uid(),text:a.text.trim().slice(0,200),days:ds,paused:false,done:[],skip:[],created:Date.now()};put('routines',n);undo.push({kind:'routines',id:n.id,prev:null})}break}
         case'update_routine':if(ro){const n={...ro};if(typeof a.text==='string'&&a.text.trim())n.text=a.text.trim();if(validDays(a.days).length)n.days=validDays(a.days);if('paused' in a)n.paused=!!a.paused;undo.push({kind:'routines',prev:{...ro}});put('routines',n)}break;
         case'complete_routine':if(ro&&!rDone(ro,today))undo.push(toggleRoutine(ro.id,today));break;
@@ -1395,10 +1566,10 @@ function makeDict(){
       try{rec.start()}catch(err){rej({code:'dismissed'})}})},
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
 const CACHE_KEY='murmur-cache-v1';
-function cacheSave(){try{LS&&LS.setItem(CACHE_KEY,JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],people:[...S.people.values()],meta:S.meta,sports:SP}))}catch(e){}}
-function cacheLoad(){try{const o=JSON.parse(LS?.getItem(CACHE_KEY)||'null');if(!o)return false;for(const k of KINDS)S[k]=new Map((o[k]||[]).map(x=>[x.id,x]));Object.assign(S.meta,o.meta||{});if(o.sports)SP=o.sports;return true}catch(e){return false}}
+function cacheSave(){try{LS&&LS.setItem(CACHE_KEY,JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],people:[...S.people.values()],habits:[...S.habits.values()],hlog:[...S.hlog.values()],meta:S.meta,sports:SP}))}catch(e){}}
+function cacheLoad(){try{const o=JSON.parse(LS?.getItem(CACHE_KEY)||'null');if(!o)return false;for(const k of KINDS)S[k]=new Map((o[k]||[]).map(x=>[x.id,x]));S.hlog=new Map((o.hlog||[]).map(x=>[x.id,x]));Object.assign(S.meta,o.meta||{});if(o.sports)SP=o.sports;return true}catch(e){return false}}
 const META_DEFAULTS=()=>({suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''});
-async function loadAll(){const d=await api('/api/data');for(const k of KINDS)S[k]=new Map((d[k]||[]).map(x=>[x.id,x]));S.meta=Object.assign(META_DEFAULTS(),d.meta||{});cacheSave()}
+async function loadAll(){const d=await api('/api/data');for(const k of KINDS)S[k]=new Map((d[k]||[]).map(x=>[x.id,x]));S.hlog=new Map((d.hlog||[]).map(x=>[x.id,x]));S.meta=Object.assign(META_DEFAULTS(),d.meta||{});seedHabits();cacheSave()}
 function showSignIn(){const q=new URLSearchParams(location.search).get('signin');
   $('signin').hidden=false;$('siErr').textContent=q==='notallowed'?'This Google account isn\'t allowed to use this Murmur.':q?'Sign-in didn\'t finish. Try again.':''}
 
@@ -1455,7 +1626,16 @@ function renderSports(){
 /* ---------- settings ---------- */
 const urlB64=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
 const setMsg=(h,err)=>$('stMsg').innerHTML=h?`<div class="note${err?' err':''}">${h}</div>`:'';
-function renderSettings(){
+let cn=null,cnBusy=false;
+async function loadConnect(){if(!base||cnBusy)return;cnBusy=true;try{cn=await api('/api/ingest/token')}catch(e){cn={err:e.message}}cnBusy=false;paintConnect()}
+function paintConnect(){$('cnUrl').textContent=location.origin+'/api/ingest';
+  $('cnStatus').textContent=!base?'Sign in to connect apps.':!cn?'Checking…':cn.err?'Couldn\'t check: '+cn.err:cn.connected?'Connected. Key made '+new Date(cn.createdAt).toLocaleDateString()+(cn.lastUsed?'. Last used '+new Date(Number(cn.lastUsed)).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'.':'. Not used yet.'):'No apps connected.';
+  $('cnMake').textContent=cn?.connected?'Make a new key':'Make a key';$('cnOff').hidden=!cn?.connected}
+$('cnMake').addEventListener('click',async()=>{if(cn?.connected&&!$('cnMake').dataset.sure){$('cnMake').dataset.sure='1';$('cnMake').textContent='Sure? Old key stops working';return}delete $('cnMake').dataset.sure;
+  try{const r=await api('/api/ingest/token',{method:'POST'});$('cnKey').innerHTML=`<div class="note">Your key (shown once, copy it now):<br><code style="word-break:break-all;user-select:all">${esc(r.token)}</code><div class="row" style="margin-top:6px"><button class="btn alt sm" type="button" id="cnCopy">Copy key</button></div></div>`;
+    $('cnCopy').onclick=()=>navigator.clipboard?.writeText(r.token).then(()=>toast('Key copied'));cn=null;loadConnect()}catch(e){toast('Couldn\'t make a key: '+e.message)}});
+$('cnOff').addEventListener('click',async()=>{try{await api('/api/ingest/token',{method:'DELETE'});$('cnKey').innerHTML='';toast('Apps disconnected');cn=null;loadConnect()}catch(e){toast(e.message)}});
+function renderSettings(){if(!cn&&!cnBusy)loadConnect();else paintConnect();
   $('stWho').textContent=ME?ME.email:'';
   if(icsFeeds===null&&ME){icsFeeds=[];loadIcs()}
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
