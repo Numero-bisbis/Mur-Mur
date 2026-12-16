@@ -472,6 +472,26 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 .act.del{padding:0 8px}
 .act input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}
 .todo.open .meta{margin-top:4px}
+
+/* ===== Toggle squash: things you switch on/off squash and spring back ===== */
+@keyframes squash{0%{transform:scale(1)}28%{transform:scale(1.16,.84)}52%{transform:scale(.93,1.07)}74%{transform:scale(1.03,.98)}100%{transform:scale(1)}}
+.sq{animation:squash .42s cubic-bezier(.3,.7,.4,1)}
+.hday.sq{animation:none}.hday.sq i{animation:squash .42s cubic-bezier(.3,.7,.4,1)}
+/* iOS-style switches; the knob stretches while pressed */
+input[type=checkbox].sw,#autoScan,#gmApp{-webkit-appearance:none;appearance:none;position:relative;width:51px;height:31px;min-height:0;flex:none;border-radius:16px;background:light-dark(#e9e9eb,#39393d);border:0;margin:0;padding:0;cursor:pointer;transition:background .25s;box-shadow:none}
+input[type=checkbox].sw::after,#autoScan::after,#gmApp::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:14px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.18),0 0 0 .5px rgb(0 0 0/.04);transition:left .28s cubic-bezier(.3,.7,.4,1.15),width .18s}
+input[type=checkbox].sw:checked,#autoScan:checked,#gmApp:checked{background:var(--ok,#34c759)}
+input[type=checkbox].sw:checked::after,#autoScan:checked::after,#gmApp:checked::after{left:22px}
+input[type=checkbox].sw:active::after,#autoScan:active::after,#gmApp:active::after{width:33px}
+input[type=checkbox].sw:checked:active::after,#autoScan:checked:active::after,#gmApp:checked:active::after{left:16px}
+/* ===== Tap pill glide: the selected pill slides to where you tap ===== */
+.glide{position:relative;isolation:isolate}
+.glide>.gp{position:absolute;z-index:-1;border-radius:99px;background:var(--tint);pointer-events:none;transition:transform .34s cubic-bezier(.3,.8,.3,1.08),width .34s cubic-bezier(.3,.8,.3,1.08),height .2s,opacity .2s}
+.glide>[aria-pressed=true]{background:transparent!important;color:#fff!important;box-shadow:none!important;border-color:transparent!important}
+.glide>.gp.lilac{background:var(--tint)}
+nav .navbar{position:absolute;left:0;width:3px;border-radius:0 2px 2px 0;background:var(--tint);transition:transform .38s cubic-bezier(.3,.8,.3,1.1),height .2s;pointer-events:none;z-index:3}
+nav.glided a[aria-current=page]::before{display:none}
+@media(prefers-reduced-motion:reduce){.sq,.hday.sq i{animation:none}.glide>.gp,nav .navbar{transition:none}}
 </style>
 </head>
 <body>
@@ -546,7 +566,7 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
   <section id="v-journal" hidden>
     <h2 id="jTitle" class="first">Today</h2>
     <div class="prompt"><q id="jPrompt"></q><span class="row"><button class="btn alt sm" type="button" id="jUse">Use prompt</button><button class="btn alt sm" type="button" id="jNew" aria-label="Another prompt">Another</button></span></div>
-    <div class="moods" id="moods"></div>
+    <div class="moods glide" id="moods"></div>
     <textarea id="jText" rows="8" placeholder="How was today? Tap the mic to talk instead of typing."></textarea>
     <div class="row" style="justify-content:space-between;margin-top:8px">
       <div class="row">
@@ -672,7 +692,7 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 
 <dialog id="draftDlg" aria-labelledby="dTitle"><div class="dh"><h2 id="dTitle">Reply</h2><button class="x" type="button" id="dClose" aria-label="Close">×</button></div>
 <div class="db"><div class="ctx" id="dCtx"></div>
-<div class="tones" id="dTones" role="group" aria-label="Tone"></div>
+<div class="tones glide" id="dTones" role="group" aria-label="Tone"></div>
 <div class="row" style="gap:8px;align-items:center"><select id="dLang" aria-label="Language"><option value="">Same language as them</option><option>English</option><option>French</option><option>Spanish</option><option>Italian</option></select>
 <input type="text" id="dExtra" placeholder="Anything to include? e.g. free Friday" style="flex:1;min-width:140px"></div>
 <div class="row" style="margin-top:10px"><button class="btn" type="button" id="dGo">Suggest replies</button><span class="saved" id="dStat"></span></div>
@@ -681,7 +701,7 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 <dialog id="addDlg" aria-label="Add a to-do"><div class="grab"></div><form id="addForm" method="dialog">
 <div class="srow"><input type="text" id="sText" placeholder="What needs doing?" autocomplete="off" aria-label="New to-do" enterkeyhint="done"><button class="icon" type="button" data-dict="sText" aria-label="Dictate to-do"></button></div>
 <div class="opts" role="group" aria-label="When">
-<button class="chip" type="button" data-sd="today" aria-pressed="false">Today</button><button class="chip" type="button" data-sd="tomorrow" aria-pressed="false">Tomorrow</button><button class="chip" type="button" data-sd="weekend" aria-pressed="false">This weekend</button>
+<span class="glide seg" id="sWhen" style="display:inline-flex;gap:6px"><button class="chip" type="button" data-sd="today" aria-pressed="false">Today</button><button class="chip" type="button" data-sd="tomorrow" aria-pressed="false">Tomorrow</button><button class="chip" type="button" data-sd="weekend" aria-pressed="false">This weekend</button></span>
 <input type="date" class="chip" id="sDate" aria-label="Pick a date">
 <button class="chip" type="button" id="sPrio" aria-pressed="false">Important</button><button class="chip" type="button" id="sTop" aria-pressed="false">Top 3 today</button>
 <select id="sPerson" aria-label="Link to a person" hidden></select></div>
@@ -825,6 +845,7 @@ function render(){
   document.querySelectorAll('[data-dict]').forEach(b=>{const on=dictTarget===b.dataset.dict;b.hidden=!dict;b.innerHTML=on?STOP:MIC;b.classList.toggle('rec',on)});
   const bm=$('bigMic');bm.hidden=!dict;bm.innerHTML=dictTarget==='cmd'?STOP:MIC;bm.classList.toggle('rec',dictTarget==='cmd');
   $('photoBtn').hidden=!photoOK;
+  reSquash();requestAnimationFrame(glideAll);
 }
 function streak(){let st=0,d=todayStr();if(!S.journal.get(d)?.text)d=addDays(d,-1);while(S.journal.get(d)?.text){st++;d=addDays(d,-1)}return st}
 function evRow(e,cls){return `<div class="ev${cls?' '+cls:''}"><span class="tm">${esc(e.time)}</span><span>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a>`:esc(e.title)}${e.where?` <span class="saved">· ${esc(e.where)}</span>`:''}${e.cal?` <span class="calt">${esc(e.cal)}</span>`:''}</span></div>`}
@@ -1032,6 +1053,32 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https:/
   setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);if(!left&&document.visibilityState==='visible')window.open(web,'_blank','noopener')},1400)},true);
 $('gmApp').addEventListener('change',e=>{S.meta.gmailApp=e.target.checked;saveMeta()});
 $('gmAcct').addEventListener('change',e=>{S.meta.gmailAcct=Number(e.target.value);saveMeta()});
+
+/* ---------- toggle squash + tap pill glide ---------- */
+const SQ='.chk,.star,.hday,.dchip,.mood,.act,.chip[aria-pressed],.tones button,.bigmic,.addfab,[data-wt],[data-wr]';
+const sqKey=el=>{const host=el.closest('[data-id],[data-rid],[data-hid],[data-hab],[data-day]');const a=['data-act','data-ract','data-hact','data-hd','data-hdt','data-hfd','data-rd','data-rdt','data-mood','data-sd','data-tone','data-wt','data-wr','id'];
+  const own=a.filter(k=>el.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(el.getAttribute(k))}"]`).join('');if(!own&&!host)return null;
+  const cls='.'+[...el.classList].filter(c=>!['sq','on','done','rec','skip','miss','off','today','hi','late'].includes(c)).map(c=>CSS.escape(c)).join('.');
+  const hs=host&&host!==el?['data-id','data-rid','data-hid','data-hab'].filter(k=>host.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(host.getAttribute(k))}"]`).join(''):'';
+  return (hs?hs+' ':'')+(cls.length>1?cls:'')+own};
+let sqLast=null;
+function squash(el){if(!el)return;el.classList.remove('sq');void el.offsetWidth;el.classList.add('sq');el.addEventListener('animationend',()=>el.classList.remove('sq'),{once:true})}
+document.addEventListener('click',e=>{const el=e.target.closest(SQ);if(!el||el.closest('nav'))return;const k=sqKey(el);sqLast=k?{k,t:Date.now()}:null;squash(el)},true);
+// Lists are redrawn when you tap, so find the new copy of what you tapped and play it there.
+function reSquash(){if(!sqLast||Date.now()-sqLast.t>250)return;let el=null;try{el=document.querySelector(sqLast.k)}catch(e){}sqLast=null;if(el&&!el.classList.contains('sq'))squash(el)}
+const gPos=new Map();
+function glide(box){if(!box||!box.isConnected)return;const sel=box.querySelector(':scope>[aria-pressed=true]');let p=box.querySelector(':scope>.gp');
+  if(!sel||box.offsetParent===null){if(p)p.style.opacity='0';return}
+  const r={x:sel.offsetLeft,y:sel.offsetTop,w:sel.offsetWidth,h:sel.offsetHeight};const key=box.id||box.className;
+  if(!p){p=document.createElement('i');p.className='gp';p.setAttribute('aria-hidden','true');box.prepend(p);const o=gPos.get(key);
+    if(o){p.style.transition='none';Object.assign(p.style,{transform:`translate(${o.x}px,${o.y}px)`,width:o.w+'px',height:o.h+'px'});void p.offsetWidth;p.style.transition=''}}
+  p.style.opacity='1';Object.assign(p.style,{transform:`translate(${r.x}px,${r.y}px)`,width:r.w+'px',height:r.h+'px',top:'0',left:'0'});gPos.set(key,r)}
+function glideAll(){document.querySelectorAll('.glide').forEach(glide);
+  const nav=document.querySelector('nav');const cur=nav&&nav.querySelector('a[aria-current=page]');if(!cur)return;let b=nav.querySelector('.navbar');
+  if(!b){b=document.createElement('i');b.className='navbar';b.setAttribute('aria-hidden','true');nav.append(b);nav.classList.add('glided')}
+  b.style.transform=`translateY(${cur.offsetTop+12}px)`;b.style.height=(cur.offsetHeight-24)+'px';b.style.top='0'}
+addEventListener('resize',()=>requestAnimationFrame(glideAll));
+let gRaf=0;new MutationObserver(()=>{if(gRaf)return;gRaf=requestAnimationFrame(()=>{gRaf=0;glideAll()})}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-current','open','hidden']});
 
 /* ---------- to-dos ---------- */
 function newTodo(text,o={}){return{id:uid(),text:String(text).trim().slice(0,300),done:false,due:validDate(o.due),priority:o.priority==='high'?'high':'normal',created:Date.now(),source:o.source||'manual',from:o.from||null,url:o.url||null,threadId:o.threadId||null,focusDay:null}}
