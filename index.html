@@ -504,7 +504,14 @@ nav.glided a[aria-current=page]::before{display:none}
 .bask{display:flex;gap:8px;align-items:center;padding:8px}
 .bask input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;font-size:16px}
 .bans{white-space:pre-wrap;line-height:1.5}
-.bans .src{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bans .bsrc{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bans .bsrc .chip{display:inline-flex;align-items:center;gap:5px;text-decoration:none;color:inherit}
+.bans .bsrc .chip svg{width:14px;height:14px;flex:none;opacity:.7}
+.bans .need{white-space:normal;margin-top:10px;font-size:14px;color:var(--soft)}
+.bconn{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
+.bconn span{flex:1}
+.bconn a.btn{text-decoration:none;color:#fff}
+.bans .bsrc{white-space:normal}
 .bdoc{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:.5px solid var(--line);cursor:pointer}
 .bdoc:last-child{border-bottom:0}
 .bdoc .bi{width:36px;height:36px;border-radius:10px;background:var(--fill);display:grid;place-items:center;flex:none;color:var(--soft)}
@@ -698,6 +705,7 @@ nav.glided a[aria-current=page]::before{display:none}
     <div id="bAns"></div>
     <div class="row" style="margin-top:12px"><label class="btn sm" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">+ Add document<input type="file" id="bFile" accept="image/*,application/pdf,text/plain,.txt,.md" multiple hidden></label><button class="btn alt sm" type="button" id="bNoteOpen">+ Note</button></div>
     <div id="bUp"></div>
+    <div id="bGoogle"></div>
     <form class="card" id="bNote" hidden><input type="text" id="bNTitle" placeholder="Title, e.g. Blood type, Wi-Fi password, Bank details" maxlength="120" style="width:100%"><textarea id="bNText" rows="4" placeholder="What should Murmur remember?" style="width:100%;margin-top:8px"></textarea>
       <div class="row" style="margin-top:8px"><button class="btn sm" type="submit">Save note</button><button class="btn alt sm" type="button" id="bNoteX">Cancel</button><button class="icon" type="button" data-dict="bNText" aria-label="Dictate note"></button></div></form>
     <div id="bSoon"></div>
@@ -749,7 +757,7 @@ nav.glided a[aria-current=page]::before{display:none}
 <div class="sfoot"><span class="saved" id="sHint">Tip: say "call mum tomorrow at 6" and Murmur sets the date.</span><button class="btn" type="submit" id="sAdd">Add</button></div>
 </form></dialog>
 
-<dialog id="viewDlg" aria-label="Document"><div class="dh"><h2 id="vTitle"></h2><button class="btn alt sm" type="button" id="vShare">Share or save</button><button class="x" type="button" id="vClose" aria-label="Close">×</button></div><div id="vBody"></div></dialog>
+<dialog id="viewDlg" aria-label="Document"><div class="dh"><h2 id="vTitle"></h2><button class="btn alt sm" type="button" id="vKeep" hidden>Save to brain</button><button class="btn alt sm" type="button" id="vShare">Share or save</button><button class="x" type="button" id="vClose" aria-label="Close">×</button></div><div id="vBody"></div></dialog>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button><button id="toastX" type="button" aria-label="Dismiss">×</button></div>
 
@@ -1130,12 +1138,20 @@ const B={docs:[],loaded:false,loading:false,err:'',open:null,ups:[],ans:null,ask
 const I_DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>';
 const I_IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>';
 const I_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
-async function loadBrain(){if(!base||B.loading)return;B.loading=true;try{B.docs=(await api('/api/brain')).docs||[];B.err=''}catch(e){B.err=e.message}B.loading=false;B.loaded=true;render()}
+const I_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+const I_DRIVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="M8 3l6 11H2M16 3l-8 18M22 14H10"/></svg>';
+const NEED={drive_not_allowed:'Google Drive isn\'t connected yet, so I couldn\'t look there.',drive_api_off:'Google Drive is switched off in your Google Cloud project, so I couldn\'t look there (see the setup steps).',needs_reauth:'Your Google access has expired.'};
+function srcChip(s){if(s.type==='email'&&s.link)return `<a class="chip" href="${esc(s.link)}" target="_blank" rel="noopener">${I_MAIL}${esc(s.label||'Email')}</a>`;
+  if(s.type==='drive')return `<button class="chip" type="button" data-bdrive="${esc(s.id)}">${I_DRIVE}${esc(s.label||s.name||'Drive file')}</button>`;
+  if(s.type==='doc'||(!s.type&&s.id))return `<button class="chip" type="button" data-bopen="${esc(s.id)}">${esc(s.label||'Document')}</button>`;
+  return `<span class="chip">${esc(s.label)}</span>`}
+async function loadBrain(){if(!base||B.loading)return;B.loading=true;try{const r=await api('/api/brain');B.docs=r.docs||[];B.google=r.google||null;B.err=''}catch(e){B.err=e.message}B.loading=false;B.loaded=true;render()}
 const daysTo=d=>Math.round((parseYmd(d)-parseYmd(todayStr()))/864e5);
 function expChip(d){const x=d.dates?.expires||d.dates?.renew_by;if(!x)return'';const n=daysTo(x);return `<span class="bexp${n<=90?' soon':''}">${n<0?'Expired':n<=90?'Expires in '+n+' d':'Expires '+esc(parseYmd(x).toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</span>`}
 function renderBrain(){if(!B.loaded&&!B.loading)loadBrain();
   $('bUp').innerHTML=B.ups.map(u=>`<div class="bup">${u.err?'':'<i></i>'}${esc(u.err?u.name+': '+u.err:'Reading '+u.name+'…')}${u.err?` <button class="chip" type="button" data-bupx="${esc(u.id)}">OK</button>`:''}</div>`).join('');
-  const a=B.ans;$('bAns').innerHTML=B.asking?'<div class="card"><div class="bup"><i></i>Thinking across your documents and notes…</div></div>':a?`<div class="card bans">${esc(a.answer)}${a.sources?.length?`<div class="src">${a.sources.map(s=>s.id?`<button class="chip" type="button" data-bopen="${esc(s.id)}">${esc(s.label||'Document')}</button>`:`<span class="chip">${esc(s.label)}</span>`).join('')}</div>`:''}</div>`:'';
+  const a=B.ans;$('bAns').innerHTML=B.asking?`<div class="card"><div class="bup"><i></i>Looking through your documents${B.google?.drive?', email and Drive':' and email'}…</div></div>`:a?`<div class="card bans">${esc(a.answer)}${a.sources?.length?`<div class="bsrc">${a.sources.map(srcChip).join('')}</div>`:''}${a.need?`<div class="need">${esc(NEED[a.need]||'')}${a.need==='drive_not_allowed'||a.need==='needs_reauth'?' <a href="/api/auth/login">Connect now</a>':''}</div>`:''}</div>`:'';
+  $('bGoogle').innerHTML=B.google&&!B.google.drive&&!S.meta.driveHint?`<div class="card bconn"><span>Let your second brain look in Google Drive too (read-only), for things like a scan of your passport.</span><a class="btn sm" href="/api/auth/login">Connect</a><button class="x" type="button" id="bGoogleX" aria-label="Hide" style="background:none;border:0;font-size:18px;color:var(--soft)">×</button></div>`:'';
   const soon=B.docs.filter(d=>{const x=d.dates?.expires||d.dates?.renew_by;return x&&daysTo(x)<=90}).sort((x,y)=>(x.dates.expires||x.dates.renew_by).localeCompare(y.dates.expires||y.dates.renew_by));
   $('bSoon').innerHTML=soon.length?`<div class="card plan"><b>Coming up</b>${soon.map(d=>{const x=d.dates.expires||d.dates.renew_by,n=daysTo(x);const lbl=d.dates.expires?'expires':'renew by';const ds=parseYmd(x).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});return `<div>${esc(d.title)}: ${n<0?'expired '+esc(ds):lbl+' '+esc(ds)}</div>`}).join('')}</div>`:'';
   if(!B.loaded){$('bList').innerHTML='<p class="empty">Loading…</p>';return}
@@ -1149,18 +1165,27 @@ function renderBrain(){if(!B.loaded&&!B.loading)loadBrain();
 $('bAsk').addEventListener('submit',async e=>{e.preventDefault();const q=$('bQ').value.trim();if(!q||B.asking)return;B.asking=true;B.ans=null;render();
   try{B.ans=await api('/api/brain',{method:'POST',body:{ask:q}})}catch(err){B.ans={answer:aiErr(err,'Couldn\'t answer that'),sources:[]}}B.asking=false;render()});
 document.addEventListener('click',e=>{const o=e.target.closest('[data-bopen]');if(o){B.open=o.dataset.bopen;render();document.querySelector(`[data-bdoc="${CSS.escape(B.open)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}
+  const dv=e.target.closest('[data-bdrive]');if(dv){const s=(B.ans?.sources||[]).find(x=>x.id===dv.dataset.bdrive);if(s)viewDrive(s);return}
+  if(e.target.closest('#bGoogleX')){S.meta.driveHint=true;saveMeta();render();return}
   const x=e.target.closest('[data-bupx]');if(x){B.ups=B.ups.filter(u=>u.id!==x.dataset.bupx);render()}});
 // The file is fetched inside the app (a Home Screen app doesn't share its sign-in with Safari).
 let vFile=null;
-async function viewDoc(id){const d=B.docs.find(x=>x.id===id);if(!d?.file)return;$('vTitle').textContent=d.title;$('vBody').innerHTML='<div class="bup" style="padding:20px"><i></i>Opening…</div>';$('viewDlg').showModal();
-  try{const r=await fetch('/api/brain?id='+encodeURIComponent(id)+'&file=1',{credentials:'same-origin'});if(!r.ok)throw new Error('Couldn\'t open it ('+r.status+')');const blob=await r.blob();
-    if(vFile?.url)URL.revokeObjectURL(vFile.url);vFile={url:URL.createObjectURL(blob),file:new File([blob],d.file.name||'document',{type:d.file.type})};
-    $('vBody').innerHTML=d.file.type.startsWith('image/')?`<img src="${vFile.url}" alt="${esc(d.title)}">`:d.file.type==='application/pdf'?`<iframe src="${vFile.url}" title="${esc(d.title)}"></iframe>`:`<pre style="white-space:pre-wrap;padding:14px">${esc(await blob.text())}</pre>`;
-    $('vShare').hidden=!(navigator.canShare&&navigator.canShare({files:[vFile.file]}))}
-  catch(err){$('vBody').innerHTML=`<div class="note err" style="margin:14px">${esc(err.message)}</div>`}}
+async function showFile(title,url,name,type,keep){$('vTitle').textContent=title;$('vKeep').hidden=true;$('vKeep').textContent='Save to brain';$('vShare').hidden=true;$('vBody').innerHTML='<div class="bup" style="padding:20px"><i></i>Opening…</div>';if(!$('viewDlg').open)$('viewDlg').showModal();
+  try{const r=await fetch(url,{credentials:'same-origin'});if(!r.ok){const j=await r.json().catch(()=>({}));throw Object.assign(new Error(j.error||'Couldn\'t open it ('+r.status+')'),{code:j.code})}const blob=await r.blob();
+    type=r.headers.get('Content-Type')||type||blob.type;name=decodeURIComponent(r.headers.get('X-File-Name')||'')||name||'document';
+    if(vFile?.url)URL.revokeObjectURL(vFile.url);vFile={url:URL.createObjectURL(blob),file:new File([blob],name,{type})};
+    $('vBody').innerHTML=type.startsWith('image/')?`<img src="${vFile.url}" alt="${esc(title)}">`:type==='application/pdf'?`<iframe src="${vFile.url}" title="${esc(title)}"></iframe>`:/^text\//.test(type)?`<pre style="white-space:pre-wrap;padding:14px">${esc(await blob.text())}</pre>`:`<p class="empty" style="padding:20px">This file can't be shown here. Use Share or save to open it in another app.</p>`;
+    $('vShare').hidden=!(navigator.canShare&&navigator.canShare({files:[vFile.file]}));if(keep)$('vKeep').hidden=false}
+  catch(err){$('vBody').innerHTML=`<div class="note err" style="margin:14px">${esc(NEED[err.code]||err.message)}${keep?.link?` <a href="${esc(keep.link)}" target="_blank" rel="noopener">Open in Google Drive</a>`:''}</div>`}}
+function viewDoc(id){const d=B.docs.find(x=>x.id===id);if(!d?.file)return;showFile(d.title,'/api/brain?id='+encodeURIComponent(id)+'&file=1',d.file.name,d.file.type,null)}
+let vDrive=null;
+function viewDrive(s){vDrive=s;showFile(s.name||s.label||'Drive file','/api/brain?drive='+encodeURIComponent(s.id),s.name,s.mime,s)}
+$('vKeep').addEventListener('click',async()=>{const s=vDrive;if(!s)return;const b=$('vKeep');b.disabled=true;b.textContent='Saving…';
+  try{const r=await api('/api/brain',{method:'POST',body:{fromDrive:s.id}});B.docs.unshift(r.doc);b.textContent='Saved';render();toast('Saved '+r.doc.title+' to your second brain')}
+  catch(err){b.textContent='Save to brain';toast(aiErr(err,err.message||'Couldn\'t save it'))}b.disabled=false});
 $('vShare').addEventListener('click',()=>{if(vFile)navigator.share({files:[vFile.file],title:$('vTitle').textContent}).catch(()=>{})});
 $('vClose').addEventListener('click',()=>$('viewDlg').close());
-$('viewDlg').addEventListener('close',()=>{$('vBody').innerHTML='';if(vFile?.url)URL.revokeObjectURL(vFile.url);vFile=null});
+$('viewDlg').addEventListener('close',()=>{vDrive=null;$('vBody').innerHTML='';if(vFile?.url)URL.revokeObjectURL(vFile.url);vFile=null});
 $('bList').addEventListener('click',async e=>{const vw=e.target.closest('[data-bview]');if(vw){viewDoc(vw.dataset.bview);return}
   const del=e.target.closest('[data-bdel]');
   if(del){const d=B.docs.find(x=>x.id===del.dataset.bdel);if(!d)return;if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Tap again to delete';return}

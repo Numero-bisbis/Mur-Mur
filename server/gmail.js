@@ -26,7 +26,7 @@ function bodyText(payload) {
 }
 
 // One thread's last messages as text, for drafting a reply.
-async function threadText(email, threadId) {
+export async function threadText(email, threadId) {
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(threadId)) throw httpError(400, "Bad thread");
   const t = await google(email, `https://gmail.googleapis.com/gmail/v1/users/me/threads/${threadId}?format=full`);
   const msgs = (t.messages || []).slice(-6).map((m) => {

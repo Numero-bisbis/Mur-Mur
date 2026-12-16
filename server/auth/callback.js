@@ -14,6 +14,7 @@ export default handler(async (req, res) => {
   const info = await (await fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers: { Authorization: `Bearer ${t.access_token}` } })).json();
   if (!info.email || !info.email_verified) return res.redirect(302, "/?signin=email");
   if (!allowed(info.email)) return res.redirect(302, "/?signin=notallowed");
+  if (t.scope) await redis("SET", userKey(info.email, "gscopes"), String(t.scope));
   if (t.refresh_token) await redis("SET", userKey(info.email, "grefresh"), t.refresh_token);
   await redis("SET", userKey(info.email, "gtoken"), JSON.stringify({ access_token: t.access_token, expires_at: Date.now() + t.expires_in * 1000 }), "EX", String(t.expires_in));
   await redis("SADD", "users", info.email.toLowerCase());
