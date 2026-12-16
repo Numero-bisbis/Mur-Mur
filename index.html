@@ -138,6 +138,7 @@ details summary{cursor:pointer;color:var(--soft);padding:10px 0;min-height:44px}
 .bar input{flex:1}
 .bigmic{width:56px;height:56px;border-radius:50%;border:0;background:var(--band);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgb(255 91 55/.35)}
 .bigmic svg{width:27px;height:27px}
+.bigmic,[data-dict]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .bigmic.rec{animation:pulse 1.2s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 10px rgb(255 91 55/.2)}}
 .live{font-size:14px;color:var(--soft);margin-bottom:6px}
@@ -458,6 +459,19 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 .hab .hlog{display:flex;gap:6px;align-items:center;margin-top:6px}
 .hab .hlog input{width:76px;height:34px;min-height:0;padding:0 10px;border:0;border-radius:10px;background:var(--fill);box-shadow:none;font-size:15px}
 #hForm .row{margin-top:8px}
+
+/* ===== compact to-do actions ===== */
+.todo.open{flex-wrap:wrap}
+.todo .acts{flex-basis:100%;padding-left:36px;box-sizing:border-box;display:flex;gap:4px;margin-top:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.todo .acts::-webkit-scrollbar{display:none}
+.act{position:relative;display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 8px;border:0;border-radius:15px;background:var(--fill);color:var(--soft);font:inherit;font-size:13px;font-weight:500;white-space:nowrap;flex:none;cursor:pointer}
+.act svg{width:15px;height:15px;flex:none}
+.act.on{color:var(--ink)}
+.act.late{color:var(--hi)}
+.act.hi{color:var(--hi);background:light-dark(rgb(255 91 55/.1),rgb(255 91 55/.18))}
+.act.del{padding:0 8px}
+.act input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;margin:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.todo.open .meta{margin-top:4px}
 </style>
 </head>
 <body>
@@ -611,6 +625,10 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
         <b>Language app</b>: when the day's lesson is finished, send <code>{"habit":"language","date":"…","done":true,"source":"Language app"}</code>. Add a habit called "Language" first.<br>
         <b>Reading</b>: Kindle has no way to share reading time. Log it here or by voice ("read 20 minutes"), or make an iPhone Shortcut automation, for example when the Kindle app closes, that asks "Minutes read?" and sends <code>{"habit":"reading","date":"…","value":20,"unit":"min","source":"Kindle"}</code>.</p>
       </details></div>
+    <div class="card" id="stMail" hidden><h3 style="margin-top:0">Email links</h3>
+      <label class="row" style="justify-content:space-between;gap:12px"><span>Open emails in the Gmail app</span><input type="checkbox" id="gmApp"></label>
+      <p class="hint" style="margin:6px 0 0">Murmur opens the email in the Gmail app when it's installed, and in the browser if it isn't. If the wrong Gmail account opens, change the account number below (1 is the first account in the Gmail app).</p>
+      <div class="row" style="margin-top:6px"><span class="saved">Account in the Gmail app</span><select id="gmAcct" aria-label="Gmail account number"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0">0</option></select></div></div>
     <div class="card" id="stInstall"><h3 style="margin-top:0">Add to your Home Screen</h3><p id="stInstallTxt" style="margin:0"></p></div>
     <div class="card"><h3 style="margin-top:0">Other calendars</h3><p style="margin:0 0 8px">Show your iCloud or Outlook calendar next to Google Calendar. Murmur only reads them.</p>
       <div id="icsList"></div>
@@ -677,6 +695,10 @@ li.todo.gone>*{transform:translateX(var(--out));opacity:0}
 const MIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 const STOP='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 const TICK='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>';
+const I_CAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+const I_FLAG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>';
+const I_TIMER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
+const I_BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
 const STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const MOODS=['Great','Good','Okay','Low','Rough'];
 const MOODC={Great:'#2d9d6a',Good:'#7cc49a',Okay:'#c9bcff',Low:'#ffa58f',Rough:'#ff5b37'};
@@ -690,6 +712,7 @@ const parseYmd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,
 const todayStr=()=>ymd(new Date());
 const addDays=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const dow=s=>parseYmd(s).getDay();
+const shortD=s=>{const t=todayStr();if(s===t)return'Today';if(s===addDays(t,1))return'Tomorrow';if(s===addDays(t,-1))return'Yesterday';return parseYmd(s).toLocaleDateString(undefined,{day:'numeric',month:'short'})};
 const nice=s=>{if(!s)return'';const t=todayStr();if(s===t)return'Today';if(s===addDays(t,1))return'Tomorrow';if(s===addDays(t,-1))return'Yesterday';return parseYmd(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s:null;
@@ -754,23 +777,22 @@ const daysLabel=a=>{a=validDays(a);if(a.length===7)return'Every day';if(a.join()
 let openTodos=new Set(),swiping=false,swallow=0;
 function todoRow(t){
   const today=todayStr();const late=!t.done&&t.due&&t.due<today;const chips=[];
-  if(t.due)chips.push(`<span class="chip${late?' late':''}">${esc(nice(t.due))}</span>`);
-  if(t.priority==='high')chips.push('<span class="chip high">Important</span>');
   if(t.source==='email'){const u=safeUrl(t.url);chips.push(u?`<a class="chip mail" href="${esc(u)}" target="_blank" rel="noopener">Email: ${esc(t.from||'open')}</a>`:`<span class="chip mail">Email${t.from?': '+esc(t.from):''}</span>`)}
   if(t.source==='journal')chips.push('<span class="chip">From journal</span>');
   if(t.source==='photo')chips.push('<span class="chip">From photo</span>');
   if(t.person&&S.people.get(t.person))chips.push(`<a class="chip mail" href="#people">${esc(S.people.get(t.person).name)}</a>`);
-  const top=t.focusDay===today&&!t.done;const open=openTodos.has(t.id);
+  const info=chips;const top=t.focusDay===today&&!t.done;const open=openTodos.has(t.id);
   // Compact by default: one line with small hints. Tap the row to open its details.
   const hints=[t.priority==='high'?'<i class="hint-hi" title="Important"></i>':'',t.due?`<span class="hint-d${late?' late':''}">${esc(nice(t.due))}</span>`:''].join('');
   return `<li class="todo${t.done?' done':''}${open?' open':' compact'}" data-id="${esc(t.id)}">
     <button class="chk" data-act="toggle" aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?TICK:''}</button>
     <div class="body">${open?`<div class="t" contenteditable="true" spellcheck="true" data-act="edit">${esc(t.text)}</div>
-    <div class="meta">${chips.join('')}<input type="date" class="chip dp" data-act="due" value="${esc(t.due||'')}" aria-label="${t.due?'Change date':'Add date'}">
-    <button class="chip" data-act="prio" type="button">${t.priority==='high'?'Not important':'Important'}</button>${t.done?'':'<button class="chip" data-act="focus" type="button">Focus 25 min</button>'}<button class="chip" data-act="del" type="button">Delete</button></div>`
+    ${info.length?`<div class="meta">${info.join('')}</div>`:''}
+`
     :`<button class="tline" data-act="expand" type="button" aria-expanded="false"><span class="t">${esc(t.text)}</span>${hints}</button>`}</div>
     ${t.done?'':`<button class="star${top?' on':''}" data-act="top" aria-label="${top?'Remove from top 3':'Add to top 3'}" title="Top 3 today">${STAR}</button>`}
-    ${open?'<button class="del" data-act="expand" aria-label="Close details" aria-expanded="true">⌃</button>':''}</li>`}
+    ${open?'<button class="del" data-act="expand" aria-label="Close details" aria-expanded="true">⌃</button>':''}${open?`<div class="acts"><label class="act${late?' late':''}${t.due?' on':''}">${I_CAL}<span>${t.due?esc(shortD(t.due)):'Date'}</span><input type="date" data-act="due" value="${esc(t.due||'')}" aria-label="${t.due?'Change date':'Add date'}"></label>
+    <button class="act${t.priority==='high'?' hi':''}" data-act="prio" type="button" aria-label="Important" title="Important" aria-pressed="${t.priority==='high'}">${I_FLAG}</button>${t.done?'':`<button class="act" data-act="focus" type="button" aria-label="Focus for 25 minutes">${I_TIMER}<span>25 min</span></button>`}<button class="act del" data-act="del" type="button" aria-label="Delete">${I_BIN}</button></div>`:''}</li>`}
 function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine compact${d?' done':''}" data-rid="${esc(r.id)}" data-day="${day}">
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
   <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(r.text)}</span><span class="hint-s" title="${esc(daysLabel(r.days))}">Routine</span>${d?'':'<button class="chip" data-ract="skip" type="button" style="font-size:12px;padding:2px 8px">Skip</button>'}</div></div></li>`}
@@ -998,6 +1020,19 @@ $('hForm').addEventListener('submit',e=>{e.preventDefault();const n=$('hName').v
   let key=slugKey(n);const used=new Set([...S.habits.values()].map(h=>h.key));let k=key,i=2;while(used.has(k))k=key+'-'+i++;
   const t=Number($('hTarget').value);const h={id:uid(),name:n.slice(0,60),key:k,days:[...hFormDays].sort(),target:t>0?Math.min(999,t):null,unit:$('hUnit').value,created:Date.now(),archived:false,log:{}};
   put('habits',h);$('hName').value='';$('hTarget').value='';$('hAddBox').open=false;toast('Tracking '+h.name,[{kind:'habits',id:h.id,prev:null}])});
+/* ---------- open Gmail links in the Gmail app on iPhone ---------- */
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const gmailThread=(a)=>{const u=String(a.getAttribute('href')||'');const m=/#[a-z]+\/([A-Za-z0-9]{10,})/.exec(u);return m?m[1]:null};
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://mail.google.com"]');if(!a||!IOS||S.meta.gmailApp===false)return;
+  const id=gmailThread(a);const web=a.href;e.preventDefault();
+  const app=id?`googlegmail:///cv=${id}/accountId=${Number(S.meta.gmailAcct??1)}&create-new-tab`:'googlegmail://';
+  let left=false;const onHide=()=>{left=true};document.addEventListener('visibilitychange',onHide,{once:true});
+  location.href=app;
+  // No Gmail app (or it didn't open): fall back to the web.
+  setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);if(!left&&document.visibilityState==='visible')window.open(web,'_blank','noopener')},1400)},true);
+$('gmApp').addEventListener('change',e=>{S.meta.gmailApp=e.target.checked;saveMeta()});
+$('gmAcct').addEventListener('change',e=>{S.meta.gmailAcct=Number(e.target.value);saveMeta()});
+
 /* ---------- to-dos ---------- */
 function newTodo(text,o={}){return{id:uid(),text:String(text).trim().slice(0,300),done:false,due:validDate(o.due),priority:o.priority==='high'?'high':'normal',created:Date.now(),source:o.source||'manual',from:o.from||null,url:o.url||null,threadId:o.threadId||null,focusDay:null}}
 /* ---------- add sheet ---------- */
@@ -1329,21 +1364,29 @@ $('cmdForm').addEventListener('submit',e=>{e.preventDefault();const v=$('cmd').v
 /* ---------- dictation ---------- */
 let dict=null,dictTarget=null,dictBuf='',dictBase='';
 const dEl=t=>t==='cmd'?$('cmd'):$(t);
+let silT=0;
+function armSilence(ms){clearTimeout(silT);if(ms)silT=setTimeout(()=>{if(dictTarget&&dictTarget!=='jText')dict.stop()},ms)}
 function startDict(target){if(!dict)return;
   if(dictTarget){const was=dictTarget;dict.stop().catch(()=>{});if(was===target)return}
   dictTarget=target;dictBuf='';const el=dEl(target);dictBase=el.value?el.value.replace(/\s+$/,'')+' ':'';
-  dict.start().catch(err=>{dictTarget=null;
+  // Short things (commands, to-dos) stop by themselves after a pause; the journal keeps listening until you tap stop.
+  const long=target==='jText';armSilence(long?0:9000);
+  dict.start({continuous:long}).catch(err=>{dictTarget=null;clearTimeout(silT);
     if(err?.code==='not_granted'){dict=null;toast('Microphone wasn\'t allowed. You can still type, or use your keyboard\'s mic key.')}else toast('Couldn\'t start the mic. Try again.');render()});
   render()}
 function wireDict(){
+  dict.onHeard(()=>{if(dictTarget&&dictTarget!=='jText')armSilence(2500)});
   dict.onPartial(({text})=>{if(!dictTarget)return;dEl(dictTarget).value=dictBase+dictBuf+text;if(dictTarget==='cmd')$('live').textContent='Listening… '+dictBuf+text});
   dict.onFinal(({text})=>{if(!dictTarget)return;dictBuf+=text+' ';dEl(dictTarget).value=dictBase+dictBuf;if(dictTarget==='jText'){jDirty=true;clearTimeout(jTimer);jTimer=setTimeout(saveJournal,900)}});
   dict.onState(({state})=>{
-    if(state==='listening'){if(dictTarget==='cmd')$('live').textContent='Listening… tap the button again when you\'re done.';return}
-    if(state==='idle'&&dictTarget){const t=dictTarget;dictTarget=null;render();
-      if(t==='cmd'){const v=$('cmd').value;$('cmd').value='';$('live').textContent='';runCommand(v)}
+    if(state==='listening'){if(dictTarget==='cmd')$('live').textContent='Listening… just speak, I\'ll stop when you pause.';return}
+    if(state==='idle'&&dictTarget){const t=dictTarget;dictTarget=null;clearTimeout(silT);render();
+      if(t==='cmd'){const v=$('cmd').value;$('cmd').value='';$('live').textContent='';if(v.trim())runCommand(v);else toast('I didn\'t catch that. Tap the mic and try again.')}
       else if(t==='jText')saveJournal()}})}
-$('bigMic').addEventListener('click',()=>startDict('cmd'));
+{const bm=$('bigMic');
+  bm.addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button>0)return;e.preventDefault();bm.dataset.pu=Date.now();startDict('cmd')});
+  bm.addEventListener('click',e=>{if(Date.now()-(Number(bm.dataset.pu)||0)<800)return;startDict('cmd')});
+  bm.addEventListener('contextmenu',e=>e.preventDefault())}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dict]');if(b)startDict(b.dataset.dict)});
 
 /* ---------- Gmail ---------- */
@@ -1555,12 +1598,12 @@ function makeDict(){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
   let rec=null,cb={p:()=>{},f:()=>{},s:()=>{}};
   return{
-    onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
-    start(){return new Promise((res,rej)=>{
-      rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-GB';
+    onPartial:f=>cb.p=f,onHeard:f=>cb.h=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    start(o={}){return new Promise((res,rej)=>{
+      rec=new SR();rec.continuous=o.continuous!==false;rec.interimResults=true;rec.lang=navigator.language||'en-GB';
       let ok=false;
       rec.onstart=()=>{ok=true;cb.s({state:'listening'});res()};
-      rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cb.f({text:r[0].transcript.trim()});else interim+=r[0].transcript}if(interim)cb.p({text:interim})};
+      rec.onresult=e=>{cb.h&&cb.h();let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)cb.f({text:r[0].transcript.trim()});else interim+=r[0].transcript}if(interim)cb.p({text:interim})};
       rec.onerror=e=>{if(!ok)rej({code:e.error==='not-allowed'||e.error==='service-not-allowed'?'not_granted':'dismissed'})};
       rec.onend=()=>{cb.s({state:'idle',reason:'stopped'})};
       try{rec.start()}catch(err){rej({code:'dismissed'})}})},
@@ -1635,7 +1678,7 @@ $('cnMake').addEventListener('click',async()=>{if(cn?.connected&&!$('cnMake').da
   try{const r=await api('/api/ingest/token',{method:'POST'});$('cnKey').innerHTML=`<div class="note">Your key (shown once, copy it now):<br><code style="word-break:break-all;user-select:all">${esc(r.token)}</code><div class="row" style="margin-top:6px"><button class="btn alt sm" type="button" id="cnCopy">Copy key</button></div></div>`;
     $('cnCopy').onclick=()=>navigator.clipboard?.writeText(r.token).then(()=>toast('Key copied'));cn=null;loadConnect()}catch(e){toast('Couldn\'t make a key: '+e.message)}});
 $('cnOff').addEventListener('click',async()=>{try{await api('/api/ingest/token',{method:'DELETE'});$('cnKey').innerHTML='';toast('Apps disconnected');cn=null;loadConnect()}catch(e){toast(e.message)}});
-function renderSettings(){if(!cn&&!cnBusy)loadConnect();else paintConnect();
+function renderSettings(){$('stMail').hidden=!IOS;$('gmApp').checked=S.meta.gmailApp!==false;$('gmAcct').value=String(S.meta.gmailAcct??1);if(!cn&&!cnBusy)loadConnect();else paintConnect();
   $('stWho').textContent=ME?ME.email:'';
   if(icsFeeds===null&&ME){icsFeeds=[];loadIcs()}
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
