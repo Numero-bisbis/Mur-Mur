@@ -17,7 +17,7 @@ A personal planner you can install on your phone and desktop. It covers a journa
 2. **Database.** In the Vercel project, go to **Storage → Create Database → Upstash for Redis** (the free plan is fine) and connect it to the project.
 3. **Google sign-in.** In <https://console.cloud.google.com>:
    1. Create a project.
-   2. Go to **APIs & Services → Library** and enable **Gmail API** and **Google Calendar API**.
+   2. Go to **APIs & Services → Library** and enable **Gmail API**, **Google Calendar API** and **Google Drive API**.
    3. Go to **OAuth consent screen**. Choose External, fill in the app name and your email, and add yourself as a test user. Then click **Publish app**. If you skip publishing, Google signs you out every 7 days. The app stays "unverified": at sign-in, click *Advanced → Go to Murmur*.
    4. Go to **Credentials → Create credentials → OAuth client ID → Web application**. Under Authorised redirect URIs, add `https://YOUR-APP.vercel.app/api/auth/callback`.
 4. **AI key.** Create one at <https://console.anthropic.com/settings/keys>.
@@ -83,3 +83,4 @@ The **Second brain** tab keeps your documents (passport, ID, tenancy, contracts,
 - **Adding**: photos (shrunk on the phone; iPhone HEIC becomes JPEG), PDFs and text files up to about 3 MB each. Claude reads each one once and saves a title, category, summary, key details (numbers, dates, amounts), expiry or renewal dates and a text copy. Expiring items show under *Coming up*.
 - **Security**: everything (files, text and details) is encrypted with AES-256-GCM before it's written to Upstash. The key is derived from `SESSION_SECRET`, so the database alone can't be read. **If you ever change `SESSION_SECRET`, saved documents can no longer be opened** (you'd have to add them again). Documents are never put in the phone's offline cache.
 - **Privacy**: when you add a document or ask a question, the content goes to Anthropic's API to be read. API data isn't used to train models.
+- **Gmail and Google Drive**: when the answer isn't in your saved documents, Claude can search your Gmail and Google Drive (read-only) and open what it finds. Sources show as chips under the answer: an email opens in Gmail, a Drive file opens inside Murmur, where you can share it or tap **Save to brain** to keep an encrypted copy. Drive needs the **Google Drive API** turned on (APIs & Services → Library) and one new sign-in (Second brain → **Connect**). Murmur never changes, sends or deletes anything in Gmail or Drive. Drive files over about 4 MB open in Google Drive instead.
