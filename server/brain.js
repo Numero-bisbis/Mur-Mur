@@ -6,12 +6,16 @@
 // GET  ?id=X&file=1        -> the original file
 // POST {file:{name,type,data(base64)}} -> {doc}      (Claude reads it: title, category, summary, key details, dates, text)
 // POST {note:{title?,text}}            -> {doc}
-// POST {ask:"question"}                 -> {answer, sources:[...]}
+// POST {ask:"question"}                 -> {answer, sources:[{type:"doc"|"email"|"drive", id, label, link?}], need?}
+//                                         (Claude may search Gmail and Google Drive while answering)
+// GET  ?drive=ID           -> a Google Drive file's bytes (Google Docs as PDF), to view or share
+// POST {fromDrive:ID}      -> {doc}                  (copies a Drive file into the Second brain)
 // PATCH {id, title?, category?, text?} -> {doc}
 // DELETE ?id=X
 import crypto from "node:crypto";
 import { handler, requireUser, readBody, redis, userKey, httpError, parseJSONText, env } from "./_lib.js";
 import { claude, MODEL, aiError, anthropicKey } from "./ai.js";
+import { TOOLS, runTool, googleAccess, driveFile, MAX_VIEW } from "./_brainsrc.js";
 
 const MAX_FILE = 3_200_000;          // Vercel accepts ~4.5 MB per request; base64 adds a third.
 const CHUNK = 450_000;               // Upstash accepts up to 1 MB per command.
@@ -99,36 +103,76 @@ async function lifeContext(email) {
   };
 }
 
+const SYSTEM = `You are the user's private second brain inside their app Murmur. Answer their question from their saved documents and app data below, and, when those don't have it, from their Gmail and Google Drive using your tools.
+- Check the saved documents and app data first. Search Gmail or Drive when the answer isn't there, when the question is about emails, bookings, receipts, orders or messages, or when the user wants a file (for example "pull up my passport").
+- Gmail and Drive are read-only. Keep searches short and targeted; a few tool calls is usually enough. Open a Drive file when you need what's inside it, or when the user asked for that file.
+- Be direct and specific: give the exact number, date, amount or clause they need, and say where it came from. If it isn't anywhere, say so plainly and suggest what to add. Never invent details.
+- When you're done, reply with ONLY JSON: {"answer":"...","sources":[{"type":"doc"|"email"|"drive","id":"saved doc id, Gmail thread_id or Drive file id","label":"e.g. 'UK passport', 'Email from Airbnb, 3 Dec', 'Passport scan.pdf (Drive)', 'Journal, 3 Dec'"}]}. List a Drive file the user asked for first, so they can open it.`;
+
 async function ask(email, question) {
-  const docs = await allDocs(email);
-  const life = await lifeContext(email);
+  const t0 = Date.now();
+  const [docs, life, access] = await Promise.all([allDocs(email), lifeContext(email), googleAccess(email)]);
   let budget = 600_000;
   const docText = docs.map((d) => {
     const body = `<doc id="${d.id}" title="${d.title}" category="${d.category}" added="${new Date(d.added).toISOString().slice(0, 10)}">\nSummary: ${d.summary || ""}\nKey details: ${(d.fields || []).map((f) => `${f.label}: ${f.value}`).join("; ")}\nDates: ${JSON.stringify(d.dates || {})}\n${(d.text || "").slice(0, Math.max(0, Math.min(30_000, budget)))}\n</doc>`;
     budget -= body.length; return body;
   }).join("\n");
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: env("APP_TIMEZONE", "Europe/London") });
+  const tools = TOOLS.filter((t) => (t.name.includes("email") ? access.gmail : true));
+  const seen = { email: new Map(), drive: new Map(), need: null };
+  const note = access.drive ? "" : "\n(Google Drive may not be connected yet; if a Drive tool says so, tell the user how to connect it.)";
+  const messages = [{ role: "user", content: `Today is ${today}.\nQuestion: ${question}${note}` }];
   let msg;
-  try {
-    msg = await claude().beta.messages.create({
-      model: MODEL, max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-      output_config: { effort: "medium" },
-      system: [
-        { type: "text", text: "You are the user's private second brain inside their app Murmur. Answer their question using ONLY their documents and app data below. Be direct and specific: give the exact number, date or clause they need, and say which document it came from. If the answer isn't there, say so plainly and suggest which document to add. Never invent details. Reply with ONLY JSON {\"answer\":\"...\",\"sources\":[{\"id\":\"doc id or empty\",\"label\":\"e.g. 'UK passport' or 'Journal, 3 Dec'\"}]}." },
-        { type: "text", text: `<documents>\n${docText || "(none yet)"}\n</documents>\n<app_data>\n${JSON.stringify(life)}\n</app_data>`, cache_control: { type: "ephemeral" } },
-      ],
-      messages: [{ role: "user", content: `Today is ${today}.\nQuestion: ${question}` }],
-    });
-  } catch (e) { throw aiError(e); }
-  if (msg.stop_reason === "refusal") throw Object.assign(httpError(422, "Claude couldn't answer that one."), { code: "refusal" });
+  for (let round = 0; ; round++) {
+    try {
+      msg = await claude().beta.messages.create({
+        model: MODEL, max_tokens: 4000,
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        output_config: { effort: "medium" },
+        system: [
+          { type: "text", text: SYSTEM },
+          { type: "text", text: `<documents>\n${docText || "(none yet)"}\n</documents>\n<app_data>\n${JSON.stringify(life)}\n</app_data>`, cache_control: { type: "ephemeral" } },
+        ],
+        tools,
+        messages,
+      });
+    } catch (e) { throw aiError(e); }
+    if (msg.stop_reason === "refusal") throw Object.assign(httpError(422, "Claude couldn't answer that one."), { code: "refusal" });
+    if (msg.stop_reason !== "tool_use") break;
+    messages.push({ role: "assistant", content: msg.content });
+    const uses = msg.content.filter((b) => b.type === "tool_use");
+    const results = await Promise.all(uses.map(async (u) => ({ type: "tool_result", tool_use_id: u.id, content: await runTool(email, u.name, u.input || {}, seen) })));
+    // The server has about 60 seconds per request: after a few rounds or ~38 s, ask for the answer now.
+    const late = round >= 4 || Date.now() - t0 > 38_000;
+    messages.push({ role: "user", content: late ? [...results, { type: "text", text: "Time's up: answer now with what you have, without more tool calls." }] : results });
+    if (round >= 5) break;
+  }
   const raw = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("");
   const j = parseJSONText(raw) || { answer: raw.trim(), sources: [] };
   const ids = new Set(docs.map((d) => d.id));
-  return {
-    answer: String(j.answer || "").slice(0, 6000),
-    sources: (Array.isArray(j.sources) ? j.sources : []).slice(0, 8).map((s) => ({ id: ids.has(s?.id) ? s.id : null, label: String(s?.label || "").slice(0, 80) })).filter((s) => s.label || s.id),
-  };
+  const sources = (Array.isArray(j.sources) ? j.sources : []).slice(0, 8).map((s) => {
+    const id = String(s?.id || ""), label = String(s?.label || "").slice(0, 80);
+    if (ids.has(id)) return { type: "doc", id, label };
+    if (seen.drive.has(id)) { const f = seen.drive.get(id); return { type: "drive", id, label: label || f.name, name: f.name, mime: f.type || null, link: f.link || null }; }
+    if (seen.email.has(id)) return { type: "email", id, label: label || seen.email.get(id), link: `https://mail.google.com/mail/u/0/#all/${id}` };
+    return label ? { type: "other", id: null, label } : null;
+  }).filter(Boolean);
+  return { answer: String(j.answer || "").slice(0, 6000) || "I couldn't find an answer.", sources, need: seen.need || null };
+}
+
+// Saves a file (bytes) as a new Second brain document: Claude reads it, then it's stored encrypted.
+async function addFile(email, { name, type, buf }) {
+  if (!buf.length) throw httpError(400, "The file is empty.");
+  if (buf.length > MAX_FILE) throw httpError(413, "That file is too big (max about 3 MB). For a long PDF, save only the pages you need.");
+  if (!anthropicKey()) throw Object.assign(httpError(503, "The AI key isn't set up."), { code: "ai_not_set_up" });
+  name = String(name || "Document").slice(0, 120);
+  const read = await readWithClaude({ name, type, data: buf.toString("base64") });
+  const id = newId();
+  const chunks = Math.ceil(buf.length / CHUNK);
+  for (let i = 0; i < chunks; i++) await redis("SET", K(email, `brainf:${id}:${i}`), enc(buf.subarray(i * CHUNK, (i + 1) * CHUNK)));
+  const d = { id, kind: TYPES[type], ...read, file: { name, type, size: buf.length, chunks }, added: Date.now() };
+  await saveDoc(email, d);
+  return d;
 }
 
 export default handler(async (req, res) => {
@@ -137,6 +181,15 @@ export default handler(async (req, res) => {
   const q = req.query || {};
 
   if (req.method === "GET") {
+    if (q.drive) {
+      const f = await driveFile(email, String(q.drive), { as: "view", max: MAX_VIEW });
+      res.setHeader("Content-Type", f.type);
+      res.setHeader("Content-Disposition", `inline; filename="${encodeURIComponent(f.name)}"`);
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("X-File-Name", encodeURIComponent(f.name));
+      res.statusCode = 200;
+      return res.end(f.buf);
+    }
     if (q.id) {
       if (!okId(q.id)) throw httpError(400, "Bad id");
       const raw = await redis("HGET", K(email, "brain"), q.id);
@@ -153,7 +206,8 @@ export default handler(async (req, res) => {
       res.statusCode = 200;
       return res.end(buf);
     }
-    return res.json({ docs: (await allDocs(email)).map(metaOf) });
+    const [docs, google] = await Promise.all([allDocs(email), googleAccess(email)]);
+    return res.json({ docs: docs.map(metaOf), google });
   }
 
   if (req.method === "DELETE") {
@@ -199,18 +253,14 @@ export default handler(async (req, res) => {
     return res.json({ doc: metaOf(d) });
   }
 
+  if (body.fromDrive) {
+    const f = await driveFile(email, String(body.fromDrive), { as: "view", max: MAX_FILE });
+    if (!TYPES[f.type]) throw httpError(415, "Only PDFs, photos and text files can be saved. Open it in Google Drive instead.");
+    return res.json({ doc: metaOf(await addFile(email, f)) });
+  }
+
   const f = body.file;
   if (!f || typeof f.data !== "string" || !TYPES[f.type]) throw httpError(400, "Add a photo, a PDF or a text file.");
-  const buf = Buffer.from(f.data, "base64");
-  if (!buf.length) throw httpError(400, "The file is empty.");
-  if (buf.length > MAX_FILE) throw httpError(413, "That file is too big (max about 3 MB). For a long PDF, save only the pages you need.");
-  if (!anthropicKey()) throw Object.assign(httpError(503, "The AI key isn't set up."), { code: "ai_not_set_up" });
-  const name = String(f.name || "Document").slice(0, 120);
-  const read = await readWithClaude({ name, type: f.type, data: f.data });
-  const id = newId();
-  const chunks = Math.ceil(buf.length / CHUNK);
-  for (let i = 0; i < chunks; i++) await redis("SET", K(email, `brainf:${id}:${i}`), enc(buf.subarray(i * CHUNK, (i + 1) * CHUNK)));
-  const d = { id, kind: TYPES[f.type], ...read, file: { name, type: f.type, size: buf.length, chunks }, added: Date.now() };
-  await saveDoc(email, d);
+  const d = await addFile(email, { name: f.name, type: f.type, buf: Buffer.from(f.data, "base64") });
   res.json({ doc: metaOf(d) });
 });
