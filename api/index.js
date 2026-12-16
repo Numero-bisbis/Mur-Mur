@@ -15,10 +15,11 @@ import cronMorning from "../server/cron/morning.js";
 import pushSubscribe from "../server/push/subscribe.js";
 import pushTest from "../server/push/test.js";
 import ingest from "../server/ingest/index.js";
+import brain from "../server/brain.js";
 import ingestToken from "../server/ingest/token.js";
 
 const routes = {
-  ai, calendar, data, gmail, me, setup, sports, ics,
+  ai, calendar, data, gmail, me, setup, sports, ics, brain,
   "auth/login": login, "auth/callback": callback, "auth/logout": logout,
   "cron/sports": cronSports, "cron/morning": cronMorning,
   "push/subscribe": pushSubscribe, "push/test": pushTest,

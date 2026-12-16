@@ -492,6 +492,34 @@ input[type=checkbox].sw:checked:active::after,#autoScan:checked:active::after,#g
 nav .navbar{position:absolute;left:0;width:3px;border-radius:0 2px 2px 0;background:var(--tint);transition:transform .38s cubic-bezier(.3,.8,.3,1.1),height .2s;pointer-events:none;z-index:3}
 nav.glided a[aria-current=page]::before{display:none}
 @media(prefers-reduced-motion:reduce){.sq,.hday.sq i{animation:none}.glide>.gp,nav .navbar{transition:none}}
+
+/* ===== second brain ===== */
+#viewDlg{border:0;padding:0;width:100%;max-width:100%;height:100%;max-height:100%;margin:0;background:var(--bg);color:var(--ink)}
+#viewDlg .dh{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sat,0px)) 14px 10px}
+#viewDlg .dh h2{flex:1;margin:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewDlg .x{background:var(--fill);border:0;border-radius:50%;width:32px;height:32px;font-size:18px;color:var(--soft)}
+#vBody{height:calc(100% - 64px - var(--sat,0px));overflow:auto;-webkit-overflow-scrolling:touch}
+#vBody img{display:block;max-width:100%;margin:0 auto}
+#vBody iframe{width:100%;height:100%;border:0;background:#fff}
+.bask{display:flex;gap:8px;align-items:center;padding:8px}
+.bask input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;font-size:16px}
+.bans{white-space:pre-wrap;line-height:1.5}
+.bans .src{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bdoc{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:.5px solid var(--line);cursor:pointer}
+.bdoc:last-child{border-bottom:0}
+.bdoc .bi{width:36px;height:36px;border-radius:10px;background:var(--fill);display:grid;place-items:center;flex:none;color:var(--soft)}
+.bdoc .bi svg{width:18px;height:18px}
+.bdoc .bt{flex:1;min-width:0}
+.bdoc .bt b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdoc .bt small{color:var(--soft);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bdet{padding:4px 0 12px 48px}
+.bdet dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0;font-size:14px}
+.bdet dt{color:var(--soft)}.bdet dd{margin:0;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.bexp{font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;background:var(--fill);color:var(--soft);flex:none;margin-top:2px}
+.bexp.soon{color:var(--hi);background:light-dark(rgb(255 91 55/.1),rgb(255 91 55/.18))}
+.bup{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;margin-top:8px}
+.bup i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--tint);animation:spin .8s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -505,6 +533,7 @@ nav.glided a[aria-current=page]::before{display:none}
   <a href="#inbox" data-v="inbox" aria-label="Email to-dos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="dot" id="nSugg" hidden>0</span><span class="tip">Email to-dos</span></a>
   <a href="#people" data-v="people" aria-label="Relationships"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3.5 6"/></svg><span class="dot" id="nWait" hidden>0</span><span class="tip">Relationships</span></a>
   <a href="#sports" data-v="sports" aria-label="Sports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7l4.3 3.1-1.6 5H9.3l-1.6-5z"/><path d="M12 3v4M21 10.5l-4.7-.4M17.6 19.4l-2.9-4.3M6.4 19.4l2.9-4.3M3 10.5l4.7-.4"/></svg><span class="tip">Sports</span></a>
+  <a href="#brain" data-v="brain" aria-label="Second brain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5a3 3 0 0 0-5 2.2A3 3 0 0 0 3 12a3 3 0 0 0 2 5.3A3 3 0 0 0 9 19.5zM15 4.5a3 3 0 0 1 5 2.2A3 3 0 0 1 21 12a3 3 0 0 1-2 5.3 3 3 0 0 1-4 2.2z"/><path d="M9 4.5V19.5M15 4.5v15"/></svg><span class="tip">Second brain</span></a>
   <a href="#insights" data-v="insights" aria-label="Insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span class="tip">Insights</span></a>
   <a href="#settings" data-v="settings" aria-label="Settings" class="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tip">Settings</span></a>
 </nav>
@@ -664,6 +693,18 @@ nav.glided a[aria-current=page]::before{display:none}
     <div id="stMsg"></div>
   </section>
 
+  <section id="v-brain" hidden>
+    <form class="card bask" id="bAsk"><input type="text" id="bQ" placeholder="Ask anything…" autocomplete="off" aria-label="Ask your second brain" enterkeyhint="send"><button class="icon" type="button" data-dict="bQ" aria-label="Ask by voice"></button><button class="btn" type="submit" id="bGo">Ask</button></form>
+    <div id="bAns"></div>
+    <div class="row" style="margin-top:12px"><label class="btn sm" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">+ Add document<input type="file" id="bFile" accept="image/*,application/pdf,text/plain,.txt,.md" multiple hidden></label><button class="btn alt sm" type="button" id="bNoteOpen">+ Note</button></div>
+    <div id="bUp"></div>
+    <form class="card" id="bNote" hidden><input type="text" id="bNTitle" placeholder="Title, e.g. Blood type, Wi-Fi password, Bank details" maxlength="120" style="width:100%"><textarea id="bNText" rows="4" placeholder="What should Murmur remember?" style="width:100%;margin-top:8px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn sm" type="submit">Save note</button><button class="btn alt sm" type="button" id="bNoteX">Cancel</button><button class="icon" type="button" data-dict="bNText" aria-label="Dictate note"></button></div></form>
+    <div id="bSoon"></div>
+    <div id="bList"></div>
+    <p class="hint">Your documents are encrypted before they're saved, and only you can open them when signed in. When you add one or ask a question, it's sent to Claude (Anthropic) to read; Anthropic doesn't use API data to train its models.</p>
+  </section>
+
   <section id="v-insights" hidden>
     <h2 class="first" id="iHead">This month</h2>
     <div class="kpis" id="kpis"></div>
@@ -707,6 +748,8 @@ nav.glided a[aria-current=page]::before{display:none}
 <select id="sPerson" aria-label="Link to a person" hidden></select></div>
 <div class="sfoot"><span class="saved" id="sHint">Tip: say "call mum tomorrow at 6" and Murmur sets the date.</span><button class="btn" type="submit" id="sAdd">Add</button></div>
 </form></dialog>
+
+<dialog id="viewDlg" aria-label="Document"><div class="dh"><h2 id="vTitle"></h2><button class="btn alt sm" type="button" id="vShare">Share or save</button><button class="x" type="button" id="vClose" aria-label="Close">×</button></div><div id="vBody"></div></dialog>
 
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button id="toastUndo" type="button">Undo</button><button id="toastX" type="button" aria-label="Dismiss">×</button></div>
 
@@ -817,8 +860,8 @@ function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine 
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
   <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(r.text)}</span><span class="hint-s" title="${esc(daysLabel(r.days))}">Routine</span>${d?'':'<button class="chip" data-ract="skip" type="button" style="font-size:12px;padding:2px 8px">Skip</button>'}</div></div></li>`}
 let editing=false,weekStart=null,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
-const VIEWS=['today','week','habits','journal','inbox','people','sports','insights','settings'];
-const TITLES={today:'Today',week:'Your week',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',insights:'Insights',settings:'Settings'};
+const VIEWS=['today','week','habits','journal','inbox','people','sports','brain','insights','settings'];
+const TITLES={today:'Today',week:'Your week',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',brain:'Second brain',insights:'Insights',settings:'Settings'};
 const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
 function render(){
   const today=todayStr(),v=view();
@@ -839,6 +882,7 @@ function render(){
   if(v==='insights')renderInsights();
   if(v==='people')renderPeople();
   if(v==='sports')renderSports();
+  if(v==='brain')renderBrain();
   if(v==='settings')renderSettings();
   const wt=(S.meta.waiting||[]).length;$('nWait').hidden=!wt;$('nWait').textContent=wt>9?'9+':wt;
   const sg=S.meta.suggestions||[];$('nSugg').hidden=!sg.length;$('nSugg').textContent=sg.length>9?'9+':sg.length;
@@ -1079,6 +1123,67 @@ function glideAll(){document.querySelectorAll('.glide').forEach(glide);
   b.style.transform=`translateY(${cur.offsetTop+12}px)`;b.style.height=(cur.offsetHeight-24)+'px';b.style.top='0'}
 addEventListener('resize',()=>requestAnimationFrame(glideAll));
 let gRaf=0;new MutationObserver(()=>{if(gRaf)return;gRaf=requestAnimationFrame(()=>{gRaf=0;glideAll()})}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','aria-current','open','hidden']});
+
+/* ---------- second brain ---------- */
+// Documents never go into the offline cache; they're fetched from the server each time.
+const B={docs:[],loaded:false,loading:false,err:'',open:null,ups:[],ans:null,asking:false};
+const I_DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>';
+const I_IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>';
+const I_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
+async function loadBrain(){if(!base||B.loading)return;B.loading=true;try{B.docs=(await api('/api/brain')).docs||[];B.err=''}catch(e){B.err=e.message}B.loading=false;B.loaded=true;render()}
+const daysTo=d=>Math.round((parseYmd(d)-parseYmd(todayStr()))/864e5);
+function expChip(d){const x=d.dates?.expires||d.dates?.renew_by;if(!x)return'';const n=daysTo(x);return `<span class="bexp${n<=90?' soon':''}">${n<0?'Expired':n<=90?'Expires in '+n+' d':'Expires '+esc(parseYmd(x).toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</span>`}
+function renderBrain(){if(!B.loaded&&!B.loading)loadBrain();
+  $('bUp').innerHTML=B.ups.map(u=>`<div class="bup">${u.err?'':'<i></i>'}${esc(u.err?u.name+': '+u.err:'Reading '+u.name+'…')}${u.err?` <button class="chip" type="button" data-bupx="${esc(u.id)}">OK</button>`:''}</div>`).join('');
+  const a=B.ans;$('bAns').innerHTML=B.asking?'<div class="card"><div class="bup"><i></i>Thinking across your documents and notes…</div></div>':a?`<div class="card bans">${esc(a.answer)}${a.sources?.length?`<div class="src">${a.sources.map(s=>s.id?`<button class="chip" type="button" data-bopen="${esc(s.id)}">${esc(s.label||'Document')}</button>`:`<span class="chip">${esc(s.label)}</span>`).join('')}</div>`:''}</div>`:'';
+  const soon=B.docs.filter(d=>{const x=d.dates?.expires||d.dates?.renew_by;return x&&daysTo(x)<=90}).sort((x,y)=>(x.dates.expires||x.dates.renew_by).localeCompare(y.dates.expires||y.dates.renew_by));
+  $('bSoon').innerHTML=soon.length?`<div class="card plan"><b>Coming up</b>${soon.map(d=>{const x=d.dates.expires||d.dates.renew_by,n=daysTo(x);const lbl=d.dates.expires?'expires':'renew by';const ds=parseYmd(x).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});return `<div>${esc(d.title)}: ${n<0?'expired '+esc(ds):lbl+' '+esc(ds)}</div>`}).join('')}</div>`:'';
+  if(!B.loaded){$('bList').innerHTML='<p class="empty">Loading…</p>';return}
+  if(B.err){$('bList').innerHTML=`<div class="note err">${esc(B.err)}</div>`;return}
+  if(!B.docs.length){$('bList').innerHTML='<p class="empty" style="margin-top:14px">Add your passport, ID, tenancy, contracts, insurance or payslips, or a quick note. Then ask things like "What\'s my passport number?" or "How much notice do I need to give my landlord?"</p>';return}
+  const cats=[...new Set(B.docs.map(d=>d.category||'Other'))].sort();
+  $('bList').innerHTML=cats.map(c=>`<h2>${esc(c)}</h2><div class="card" style="padding:0 14px">${B.docs.filter(d=>(d.category||'Other')===c).map(d=>{const op=B.open===d.id;
+    return `<div class="bdoc" data-bdoc="${esc(d.id)}" role="button" tabindex="0" aria-expanded="${op}"><span class="bi">${d.kind==='note'?I_NOTE:d.kind==='image'?I_IMG:I_DOC}</span><span class="bt"><b>${esc(d.title)}</b><small>${esc(d.summary||'')}</small></span>${expChip(d)}</div>
+    ${op?`<div class="bdet"><p style="margin:0">${esc(d.summary||'')}</p>${(d.fields||[]).length?`<dl>${d.fields.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`:''}
+      <div class="row">${d.file?`<button class="btn alt sm" type="button" data-bview="${esc(d.id)}">View original</button>`:''}<button class="btn alt sm" type="button" data-bdel="${esc(d.id)}">Delete</button><span class="saved">Added ${esc(nice(ymd(new Date(d.added))))}</span></div></div>`:''}`}).join('')}</div>`).join('')}
+$('bAsk').addEventListener('submit',async e=>{e.preventDefault();const q=$('bQ').value.trim();if(!q||B.asking)return;B.asking=true;B.ans=null;render();
+  try{B.ans=await api('/api/brain',{method:'POST',body:{ask:q}})}catch(err){B.ans={answer:aiErr(err,'Couldn\'t answer that'),sources:[]}}B.asking=false;render()});
+document.addEventListener('click',e=>{const o=e.target.closest('[data-bopen]');if(o){B.open=o.dataset.bopen;render();document.querySelector(`[data-bdoc="${CSS.escape(B.open)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}
+  const x=e.target.closest('[data-bupx]');if(x){B.ups=B.ups.filter(u=>u.id!==x.dataset.bupx);render()}});
+// The file is fetched inside the app (a Home Screen app doesn't share its sign-in with Safari).
+let vFile=null;
+async function viewDoc(id){const d=B.docs.find(x=>x.id===id);if(!d?.file)return;$('vTitle').textContent=d.title;$('vBody').innerHTML='<div class="bup" style="padding:20px"><i></i>Opening…</div>';$('viewDlg').showModal();
+  try{const r=await fetch('/api/brain?id='+encodeURIComponent(id)+'&file=1',{credentials:'same-origin'});if(!r.ok)throw new Error('Couldn\'t open it ('+r.status+')');const blob=await r.blob();
+    if(vFile?.url)URL.revokeObjectURL(vFile.url);vFile={url:URL.createObjectURL(blob),file:new File([blob],d.file.name||'document',{type:d.file.type})};
+    $('vBody').innerHTML=d.file.type.startsWith('image/')?`<img src="${vFile.url}" alt="${esc(d.title)}">`:d.file.type==='application/pdf'?`<iframe src="${vFile.url}" title="${esc(d.title)}"></iframe>`:`<pre style="white-space:pre-wrap;padding:14px">${esc(await blob.text())}</pre>`;
+    $('vShare').hidden=!(navigator.canShare&&navigator.canShare({files:[vFile.file]}))}
+  catch(err){$('vBody').innerHTML=`<div class="note err" style="margin:14px">${esc(err.message)}</div>`}}
+$('vShare').addEventListener('click',()=>{if(vFile)navigator.share({files:[vFile.file],title:$('vTitle').textContent}).catch(()=>{})});
+$('vClose').addEventListener('click',()=>$('viewDlg').close());
+$('viewDlg').addEventListener('close',()=>{$('vBody').innerHTML='';if(vFile?.url)URL.revokeObjectURL(vFile.url);vFile=null});
+$('bList').addEventListener('click',async e=>{const vw=e.target.closest('[data-bview]');if(vw){viewDoc(vw.dataset.bview);return}
+  const del=e.target.closest('[data-bdel]');
+  if(del){const d=B.docs.find(x=>x.id===del.dataset.bdel);if(!d)return;if(del.dataset.sure!=='1'){del.dataset.sure='1';del.textContent='Tap again to delete';return}
+    try{await api('/api/brain?id='+encodeURIComponent(d.id),{method:'DELETE'});B.docs=B.docs.filter(x=>x.id!==d.id);toast('Deleted '+d.title);render()}catch(err){toast(err.message)}return}
+  const r=e.target.closest('[data-bdoc]');if(r){B.open=B.open===r.dataset.bdoc?null:r.dataset.bdoc;render()}});
+$('bList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-bdoc]')){e.preventDefault();e.target.click()}});
+$('bNoteOpen').addEventListener('click',()=>{$('bNote').hidden=false;$('bNTitle').focus()});
+$('bNoteX').addEventListener('click',()=>{$('bNote').hidden=true});
+$('bNote').addEventListener('submit',async e=>{e.preventDefault();const text=$('bNText').value.trim();if(!text)return;
+  try{const r=await api('/api/brain',{method:'POST',body:{note:{title:$('bNTitle').value.trim(),text}}});B.docs.unshift(r.doc);$('bNText').value='';$('bNTitle').value='';$('bNote').hidden=true;toast('Saved to your second brain');render()}catch(err){toast(err.message)}});
+// Photos are shrunk on the phone first (and iPhone HEIC turned into JPEG) so uploads stay small.
+function shrinkDoc(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=2200,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('Couldn\'t read the photo')),'image/jpeg',.86)};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Couldn\'t read the photo'))};im.src=url})}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function uploadDoc(file){const u={id:uid(),name:file.name||'Document'};B.ups.push(u);render();
+  try{let blob=file,type=file.type||'';
+    if(type.startsWith('image/')&&(!/^image\/(jpeg|png|webp)$/.test(type)||file.size>1_500_000)){blob=await shrinkDoc(file);type="image/jpeg"}
+    else if(!type&&/\.(txt|md)$/i.test(file.name))type='text/plain';
+    if(blob.size>3_200_000)throw new Error('Too big (max about 3 MB). For a long PDF, save only the pages you need.');
+    const r=await api('/api/brain',{method:'POST',body:{file:{name:file.name,type,data:await b64(blob)}}});
+    B.docs.unshift(r.doc);B.ups=B.ups.filter(x=>x!==u);B.open=r.doc.id;toast('Added '+r.doc.title)}
+  catch(err){u.err=aiErr(err,err.message||'Couldn\'t add it')}render()}
+$('bFile').addEventListener('change',async e=>{const fs=[...(e.target.files||[])];e.target.value='';for(const f of fs)await uploadDoc(f)});
 
 /* ---------- to-dos ---------- */
 function newTodo(text,o={}){return{id:uid(),text:String(text).trim().slice(0,300),done:false,due:validDate(o.due),priority:o.priority==='high'?'high':'normal',created:Date.now(),source:o.source||'manual',from:o.from||null,url:o.url||null,threadId:o.threadId||null,focusDay:null}}

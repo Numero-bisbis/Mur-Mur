@@ -75,3 +75,11 @@ Send up to 100 at once as `{"events":[...]}`. `GET /api/ingest` with the same ke
 - **Gym Bro**: send `planned: true` for each training day in the plan, and `done: true` when a workout is logged.
 - **Language app**: send `done: true` with `habit: "language"` when the day's lesson is finished (add a "Language" habit first).
 - **Reading / Kindle**: Kindle has no public API. Log by voice ("read 20 minutes") or in the tab, or make an iPhone Shortcuts automation (e.g. *When Kindle is closed*) that asks "Minutes read?" and uses *Get Contents of URL* to POST `{"habit":"reading","date":"…","value":20,"unit":"min","source":"Kindle"}`.
+
+## Second brain
+
+The **Second brain** tab keeps your documents (passport, ID, tenancy, contracts, insurance, payslips) and short notes, and answers questions across them plus your journal, to-dos, people and habits ("When does my passport expire?", "How much notice for my flat?").
+
+- **Adding**: photos (shrunk on the phone; iPhone HEIC becomes JPEG), PDFs and text files up to about 3 MB each. Claude reads each one once and saves a title, category, summary, key details (numbers, dates, amounts), expiry or renewal dates and a text copy. Expiring items show under *Coming up*.
+- **Security**: everything (files, text and details) is encrypted with AES-256-GCM before it's written to Upstash. The key is derived from `SESSION_SECRET`, so the database alone can't be read. **If you ever change `SESSION_SECRET`, saved documents can no longer be opened** (you'd have to add them again). Documents are never put in the phone's offline cache.
+- **Privacy**: when you add a document or ask a question, the content goes to Anthropic's API to be read. API data isn't used to train models.
