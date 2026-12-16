@@ -1696,7 +1696,7 @@ function renderSports(){
     const form=t.form||[];const wins=form.filter(r=>r==='W').length;
     const dots=form.map(r=>`<i class="fd ${r}" title="${r==='W'?'Win':r==='L'?'Loss':'Draw'}">${r}</i>`).join('');
     const L=t.last,N=t.next;
-    const last=L?`<div class="gm"><span class="lbl">Last</span><span class="res ${L.result}">${L.result}</span><span class="gt">${esc(L.us)}–${esc(L.them)} ${L.home?'vs':'at'} ${esc(L.opponent)}</span><span class="saved">${esc(fmtDay(L.date))}</span></div>`:'';
+    const last=L?`<div class="gm"><span class="lbl">Last</span><span class="res ${L.result}">${L.result}</span><span class="gt">${L.us!=null&&L.them!=null?esc(L.us)+'–'+esc(L.them)+' ':''}${L.home?'vs':'at'} ${esc(L.opponent)}</span><span class="saved">${esc(fmtDay(L.date))}</span></div>`:'';
     const next=N?`<div class="gm"><span class="lbl">Next</span>${img(N.opponentLogo,'olog')}<span class="gt">${N.home?'vs':'at'} ${esc(N.opponent)}</span><span class="saved">${esc(fmtWhen(N.date))}</span></div>`:'<div class="gm"><span class="lbl">Next</span><span class="saved">No fixture scheduled yet</span></div>';
     const cols=basket?[['W','w'],['L','l'],['PCT','pct'],['GB','gb']]:[['P','played'],['W','w'],['D','d'],['L','l'],['Pts','pts']];
     const fmt=(k,v)=>v==null?'':k==='pct'?Number(v).toFixed(3).replace(/^0/,''):esc(v);
@@ -1707,7 +1707,7 @@ function renderSports(){
     const top=`<div class="tps">${star(L1,ld.scorers)}${star(L2,ld.assists)}</div>${!ld.scorers?.length&&!ld.assists?.length&&!ldLoading&&ldErr?`<p class="saved tperr">${esc(ldErr)}</p>`:''}`;
     const lst=(title,a)=>`<div><h4>${title}</h4>${(a||[]).length?`<ol class="ldr">${a.slice(0,3).map(p=>`<li><span>${esc(p.name)}</span><b>${esc(p.value)}</b></li>`).join('')}</ol>`:`<p class="saved">${ldLoading?'Looking up…':'Not available yet'}</p>`}</div>`;
     const leaders=`<div class="ldrs">${lst(basket?'Points per game':rugby?'Top points':'Top scorers',ld.scorers)}${lst(basket?'Assists per game':rugby?'Top try scorers':'Top assists',ld.assists)}</div>${ld.source?`<p class="saved" style="margin:4px 0 0">Source: ${esc(ld.source)}</p>`:''}`;
-    const recent=(t.recent||[]).length?`<h4>Recent results</h4>${t.recent.map(g=>`<div class="gm"><span class="res ${g.result}">${g.result}</span><span class="gt">${esc(g.us)}–${esc(g.them)} ${g.home?'vs':'at'} ${esc(g.opponent)}</span><span class="saved">${esc(fmtDay(g.date))}</span></div>`).join('')}`:'';
+    const recent=(t.recent||[]).length?`<h4>Recent results</h4>${t.recent.map(g=>`<div class="gm"><span class="res ${g.result}">${g.result}</span><span class="gt">${g.us!=null&&g.them!=null?esc(g.us)+'–'+esc(g.them)+' ':''}${g.home?'vs':'at'} ${esc(g.opponent)}</span><span class="saved">${esc(fmtDay(g.date))}</span></div>`).join('')}`:'';
     return `<div class="card team"><div class="th">${img(t.logo,'tlogo')}<div style="flex:1;min-width:0"><b class="tname">${esc(t.name)}</b><div class="saved">${sub}${t.stale?' · not refreshed today':''}</div></div>${t.position?`<div class="pos"><small>#</small>${t.position}</div>`:''}</div>
       <div class="form">${dots||'<span class="saved">No results yet</span>'}${form.length?`<span class="saved fsum">${wins} of last ${form.length} won</span>`:''}</div>${last}${next}${top}
       <details data-k="${esc(t.key)}"${open.has(t.key)?' open':''}><summary>Full table and top players</summary>${leaders}${recent}<h4>${esc(t.group||t.league)}</h4><div class="scroll">${table}</div></details></div>`}).join('');

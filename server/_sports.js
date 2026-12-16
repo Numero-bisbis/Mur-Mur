@@ -26,12 +26,24 @@ const stat = (entry, ...names) => {
   }
   return null;
 };
+// ESPN gives scores as a number, a string or {value, displayValue}; rugby sometimes only has per-half linescores.
+const num = (v) => { const n = typeof v === "string" ? parseFloat(v) : Number(v); return Number.isFinite(n) ? n : null; };
 const scoreOf = (c) => {
   const s = c?.score;
-  if (s == null) return null;
-  if (typeof s === "object") return Number(s.value ?? s.displayValue);
-  return Number(s);
+  let n = null;
+  if (s != null) n = typeof s === "object" ? (num(s.value) ?? num(s.displayValue)) : num(s);
+  if (n == null && Array.isArray(c?.linescores) && c.linescores.length) {
+    const parts = c.linescores.map((l) => num(l?.value ?? l?.displayValue));
+    if (parts.every((x) => x != null)) n = parts.reduce((a, b) => a + b, 0);
+  }
+  return n;
 };
+const isDone = (e, comp) => {
+  const st = comp.status?.type || e.status?.type || {};
+  if (st.completed === true) return true;
+  return st.state === "post" || /FINAL|FULL_TIME|FT|END/i.test(st.name || "") || /^(FT|Final|Full Time)/i.test(st.shortDetail || st.detail || "");
+};
+const ymdCompact = (d) => d.toISOString().slice(0, 10).replace(/-/g, "");
 
 function groupsFrom(standings) {
   const out = [];
@@ -88,16 +100,31 @@ async function teamData(t) {
   for (const q of t.sport === "soccer" ? ["", "?fixture=true"] : [""]) {
     try { const s = await get(`${SITE}/${t.sport}/${t.league}/teams/${team.id}/schedule${q}`); evs.push(...(s.events || [])); } catch (e) { console.warn("schedule", t.key, e.message); }
   }
+  // Rugby (and sometimes others): the team schedule can list only fixtures, or results without scores.
+  // Fill in from the league scoreboard for the last ~10 weeks.
+  const hasScored = (list) => list.some((e) => { const c = e.competitions?.[0] || {}; return isDone(e, c) && (c.competitors || []).every((x) => scoreOf(x) != null); });
+  if (t.kind === "rugby" || !hasScored(evs)) {
+    try {
+      const to = new Date(), from = new Date(Date.now() - 70 * 864e5);
+      const sb = await get(`${SITE}/${t.sport}/${t.league}/scoreboard?dates=${ymdCompact(from)}-${ymdCompact(to)}&limit=400`);
+      const mine = (sb.events || []).filter((e) => (e.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id)));
+      // Scoreboard copies carry scores, so they replace schedule copies of the same game.
+      const ids = new Set(mine.map((e) => e.id));
+      for (let i = evs.length - 1; i >= 0; i--) if (ids.has(evs[i]?.id)) evs.splice(i, 1);
+      evs.push(...mine);
+    } catch (e) { console.warn("scoreboard", t.key, e.message); }
+  }
   const seen = new Set();
   const games = evs.filter((e) => e?.id && !seen.has(e.id) && seen.add(e.id)).map((e) => {
     const comp = e.competitions?.[0] || {};
     const cs = comp.competitors || [];
     const us = cs.find((c) => String(c.team?.id) === String(team.id)) || cs[0];
     const them = cs.find((c) => c !== us) || {};
-    const done = !!(comp.status?.type?.completed ?? e.status?.type?.completed);
+    const done = isDone(e, comp);
     const a = scoreOf(us), b = scoreOf(them);
     let res = null;
-    if (done && a != null && b != null) res = us.winner === true ? "W" : them.winner === true ? "L" : a > b ? "W" : a < b ? "L" : "D";
+    if (done && a != null && b != null) res = a > b ? "W" : a < b ? "L" : us.winner === true ? "W" : them.winner === true ? "L" : "D";
+    else if (done && (us.winner === true || them.winner === true)) res = us.winner === true ? "W" : "L";
     return {
       date: e.date, done, home: us?.homeAway === "home",
       opponent: them.team?.shortDisplayName || them.team?.displayName || "TBC",
