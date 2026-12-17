@@ -810,14 +810,14 @@ nav.glided a[aria-current=page]::before{display:none}
   <section id="v-settings" hidden>
     <div class="card"><h3 style="margin-top:0">Account</h3><div id="stWho"></div><div class="row" style="margin-top:10px"><a class="btn alt sm" href="/api/auth/logout" style="display:inline-flex;align-items:center;text-decoration:none">Sign out</a></div></div>
     <div class="card" id="stConnect"><h3 style="margin-top:0">Connect your apps</h3>
-      <p style="margin:0 0 8px">Let Gym Bro, your language app or an iPhone Shortcut tick off habits for you. They use a private key that only works for sending habit check-ins.</p>
+      <p style="margin:0 0 8px">Let Gym Bro, Daily Clef or an iPhone Shortcut tick off habits for you. Make a connection code, then paste it in each app (Gym Bro: Me → Murmur. Daily Clef: Settings → Murmur). The code only lets an app send habit check-ins.</p>
       <div id="cnStatus" class="saved"></div>
       <div id="cnKey"></div>
-      <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="cnMake">Make a key</button><button class="btn alt sm" type="button" id="cnOff" hidden>Turn off</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" type="button" id="cnMake">Make a connection code</button><button class="btn alt sm" type="button" id="cnOff" hidden>Turn off</button></div>
       <details style="margin-top:8px"><summary class="saved">What to give your apps</summary>
         <p class="hint">Send a POST to <code id="cnUrl"></code> with the header <code>Authorization: Bearer YOUR_KEY</code> and a body like<br><code>{"habit":"gym","date":"2026-12-15","done":true,"source":"Gym Bro"}</code></p>
         <p class="hint"><b>Gym Bro</b>: send <code>"planned":true</code> for each training day in your plan, and <code>"done":true</code> when you log a workout. Once Gym Bro sends plans, your Gym score follows its training days.<br>
-        <b>Language app</b>: when the day's lesson is finished, send <code>{"habit":"language","date":"…","done":true,"source":"Language app"}</code>. Add a habit called "Language" first.<br>
+        <b>Daily Clef</b>: when the daily goal is reached it sends <code>{"habit":"theory","name":"Music theory","date":"…","done":true}</code>. The Music theory habit is created by the first check-in.<br>
         <b>Reading</b>: Kindle has no way to share reading time. Log it here or by voice ("read 20 minutes"), or make an iPhone Shortcut automation, for example when the Kindle app closes, that asks "Minutes read?" and sends <code>{"habit":"reading","date":"…","value":20,"unit":"min","source":"Kindle"}</code>.</p>
       </details></div>
     <div class="card" id="stMail" hidden><h3 style="margin-top:0">Email links</h3>
@@ -2118,10 +2118,13 @@ let cn=null,cnBusy=false;
 async function loadConnect(){if(!base||cnBusy)return;cnBusy=true;try{cn=await api('/api/ingest/token')}catch(e){cn={err:e.message}}cnBusy=false;paintConnect()}
 function paintConnect(){$('cnUrl').textContent=location.origin+'/api/ingest';
   $('cnStatus').textContent=!base?'Sign in to connect apps.':!cn?'Checking…':cn.err?'Couldn\'t check: '+cn.err:cn.connected?'Connected. Key made '+new Date(cn.createdAt).toLocaleDateString()+(cn.lastUsed?'. Last used '+new Date(Number(cn.lastUsed)).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})+'.':'. Not used yet.'):'No apps connected.';
-  $('cnMake').textContent=cn?.connected?'Make a new key':'Make a key';$('cnOff').hidden=!cn?.connected}
-$('cnMake').addEventListener('click',async()=>{if(cn?.connected&&!$('cnMake').dataset.sure){$('cnMake').dataset.sure='1';$('cnMake').textContent='Sure? Old key stops working';return}delete $('cnMake').dataset.sure;
-  try{const r=await api('/api/ingest/token',{method:'POST'});$('cnKey').innerHTML=`<div class="note">Your key (shown once, copy it now):<br><code style="word-break:break-all;user-select:all">${esc(r.token)}</code><div class="row" style="margin-top:6px"><button class="btn alt sm" type="button" id="cnCopy">Copy key</button></div></div>`;
-    $('cnCopy').onclick=()=>navigator.clipboard?.writeText(r.token).then(()=>toast('Key copied'));cn=null;loadConnect()}catch(e){toast('Couldn\'t make a key: '+e.message)}});
+  $('cnMake').textContent=cn?.connected?'Make a new code':'Make a connection code';$('cnOff').hidden=!cn?.connected}
+$('cnMake').addEventListener('click',async()=>{if(cn?.connected&&!$('cnMake').dataset.sure){$('cnMake').dataset.sure='1';$('cnMake').textContent='Sure? Old code stops working';return}delete $('cnMake').dataset.sure;
+  try{const r=await api('/api/ingest/token',{method:'POST'});
+    // One code holds both the address and the key, so an app needs a single paste.
+    const code='murmur:'+btoa(JSON.stringify({u:location.origin+'/api/ingest',k:r.token})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+    $('cnKey').innerHTML=`<div class="note">Your connection code (shown once: copy it now, and paste it in Gym Bro and Daily Clef):<br><code style="word-break:break-all;user-select:all;font-size:12px">${esc(code)}</code><div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="cnCopy">Copy code</button><button class="btn alt sm" type="button" id="cnCopyK">Copy key only</button></div></div>`;
+    $('cnCopy').onclick=()=>navigator.clipboard?.writeText(code).then(()=>toast('Connection code copied'));$('cnCopyK').onclick=()=>navigator.clipboard?.writeText(r.token).then(()=>toast('Key copied'));cn=null;loadConnect()}catch(e){toast('Couldn\'t make a key: '+e.message)}});
 $('cnOff').addEventListener('click',async()=>{try{await api('/api/ingest/token',{method:'DELETE'});$('cnKey').innerHTML='';toast('Apps disconnected');cn=null;loadConnect()}catch(e){toast(e.message)}});
 function renderSettings(){$('stMail').hidden=!IOS;$('gmApp').checked=S.meta.gmailApp!==false;$('gmAcct').value=String(S.meta.gmailAcct??1);if(!cn&&!cnBusy)loadConnect();else paintConnect();
   $('stWho').textContent=ME?ME.email:'';
