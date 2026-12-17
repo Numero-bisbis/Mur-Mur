@@ -630,6 +630,14 @@ nav.glided a[aria-current=page]::before{display:none}
 .bconn span{flex:1}
 .bconn a.btn{text-decoration:none;color:#fff}
 .bans .bsrc{white-space:normal}
+.bans .bah{display:flex;align-items:flex-start;gap:8px;white-space:normal;font-size:13px;color:var(--soft);margin:-2px -4px 6px 0}
+.bans .bah span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bans .bx{background:var(--fill);border:0;border-radius:50%;width:26px;height:26px;font-size:16px;line-height:1;color:var(--soft);flex:none;cursor:pointer}
+.bans .bact{white-space:normal;margin-top:10px}
+.bdet .bfull{margin:0;white-space:pre-wrap;line-height:1.5}
+.bdet .bsrc{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.bdet .bsrc .chip{display:inline-flex;align-items:center;gap:5px;text-decoration:none;color:inherit}
+.bdet .bsrc .chip svg{width:14px;height:14px;flex:none;opacity:.7}
 .bdoc{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:.5px solid var(--line);cursor:pointer}
 .bdoc:last-child{border-bottom:0}
 .bdoc .bi{width:36px;height:36px;border-radius:10px;background:var(--fill);display:grid;place-items:center;flex:none;color:var(--soft)}
@@ -1295,6 +1303,14 @@ const I_IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const I_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
 const I_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
 const I_DRIVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="M8 3l6 11H2M16 3l-8 18M22 14H10"/></svg>';
+const I_ANS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12.5l2.2 2 4.8-5"/></svg>';
+// Saved answers: the same question again shows the saved one at once (word overlap, ignoring small words).
+const QSTOP=new Set('a an the is are was were do does did i my me of to in on for at what whats when where which who how much many can could should would will it its this that and or with from be have has about please tell'.split(' '));
+const qWords=q=>new Set(String(q||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').split(/\s+/).filter(w=>w&&!QSTOP.has(w)));
+function savedMatch(q){const a=qWords(q);if(!a.size)return null;let best=null,bs=0;
+  for(const d of B.docs){if(d.kind!=='answer')continue;const b=qWords(d.question||d.title);let n=0;a.forEach(w=>{if(b.has(w))n++});const sc=n/(a.size+b.size-n||1);if(sc>bs){bs=sc;best=d}}
+  return bs>=.7?best:null}
+const ansDate=d=>nice(ymd(new Date(d.updated||d.added)));
 const NEED={drive_not_allowed:'Google Drive isn\'t connected yet, so I couldn\'t look there.',drive_api_off:'Google Drive is switched off in your Google Cloud project, so I couldn\'t look there (see the setup steps).',needs_reauth:'Your Google access has expired.'};
 function srcChip(s){if(s.type==='email'&&s.link)return `<a class="chip" href="${esc(s.link)}" target="_blank" rel="noopener">${I_MAIL}${esc(s.label||'Email')}</a>`;
   if(s.type==='drive')return `<button class="chip" type="button" data-bdrive="${esc(s.id)}">${I_DRIVE}${esc(s.label||s.name||'Drive file')}</button>`;
@@ -1305,22 +1321,31 @@ const daysTo=d=>Math.round((parseYmd(d)-parseYmd(todayStr()))/864e5);
 function expChip(d){const x=d.dates?.expires||d.dates?.renew_by;if(!x)return'';const n=daysTo(x);return `<span class="bexp${n<=90?' soon':''}">${n<0?'Expired':n<=90?'Expires in '+n+' d':'Expires '+esc(parseYmd(x).toLocaleDateString(undefined,{month:'short',year:'numeric'}))}</span>`}
 function renderBrain(){if(!B.loaded&&!B.loading)loadBrain();
   $('bUp').innerHTML=B.ups.map(u=>`<div class="bup">${u.err?'':'<i></i>'}${esc(u.err?u.name+': '+u.err:'Reading '+u.name+'…')}${u.err?` <button class="chip" type="button" data-bupx="${esc(u.id)}">OK</button>`:''}</div>`).join('');
-  const a=B.ans;$('bAns').innerHTML=B.asking?`<div class="card"><div class="bup"><i></i>Looking through your documents${B.google?.drive?', email and Drive':' and email'}…</div></div>`:a?`<div class="card bans">${esc(a.answer)}${a.sources?.length?`<div class="bsrc">${a.sources.map(srcChip).join('')}</div>`:''}${a.need?`<div class="need">${esc(NEED[a.need]||'')}${a.need==='drive_not_allowed'||a.need==='needs_reauth'?' <a href="/api/auth/login">Connect now</a>':''}</div>`:''}</div>`:'';
+  const a=B.ans;$('bAns').innerHTML=B.asking?`<div class="card"><div class="bup"><i></i>Looking through your documents${B.google?.drive?', email and Drive':' and email'}…</div></div>`:a?`<div class="card bans"><div class="bah"><span>${a.from?`Saved answer · ${esc(a.from)}`:esc(a.q||'')}</span><button class="bx" type="button" id="bAnsX" aria-label="Close answer">×</button></div>${esc(a.answer)}${a.sources?.length?`<div class="bsrc">${a.sources.map(srcChip).join('')}</div>`:''}${a.need?`<div class="need">${esc(NEED[a.need]||'')}${a.need==='drive_not_allowed'||a.need==='needs_reauth'?' <a href="/api/auth/login">Connect now</a>':''}</div>`:''}${a.err?'':`<div class="row bact">${a.from?`<button class="btn alt sm" type="button" id="bAgain">Ask again for a fresh answer</button>`:a.saved?`<span class="saved">✓ Saved to your second brain</span>`:`<button class="btn sm" type="button" id="bSaveAns" ${a.saving?'disabled':''}>${a.saving?'Saving…':a.prev?'Save (replaces the older one)':'Save answer'}</button>`}</div>`}</div>`:'';
   $('bGoogle').innerHTML=B.google&&!B.google.drive&&!S.meta.driveHint?`<div class="card bconn"><span>Let your second brain look in Google Drive too (read-only), for things like a scan of your passport.</span><a class="btn sm" href="/api/auth/login">Connect</a><button class="x" type="button" id="bGoogleX" aria-label="Hide" style="background:none;border:0;font-size:18px;color:var(--soft)">×</button></div>`:'';
   const soon=B.docs.filter(d=>{const x=d.dates?.expires||d.dates?.renew_by;return x&&daysTo(x)<=90}).sort((x,y)=>(x.dates.expires||x.dates.renew_by).localeCompare(y.dates.expires||y.dates.renew_by));
   $('bSoon').innerHTML=soon.length?`<div class="card plan"><b>Coming up</b>${soon.map(d=>{const x=d.dates.expires||d.dates.renew_by,n=daysTo(x);const lbl=d.dates.expires?'expires':'renew by';const ds=parseYmd(x).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});return `<div>${esc(d.title)}: ${n<0?'expired '+esc(ds):lbl+' '+esc(ds)}</div>`}).join('')}</div>`:'';
   if(!B.loaded){$('bList').innerHTML='<p class="empty">Loading…</p>';return}
   if(B.err){$('bList').innerHTML=`<div class="note err">${esc(B.err)}</div>`;return}
   if(!B.docs.length){$('bList').innerHTML='<p class="empty" style="margin-top:14px">Add your passport, ID, tenancy, contracts, insurance or payslips, or a quick note. Then ask things like "What\'s my passport number?" or "How much notice do I need to give my landlord?"</p>';return}
-  const cats=[...new Set(B.docs.map(d=>d.category||'Other'))].sort();
+  const cats=[...new Set(B.docs.map(d=>d.category||'Other'))].sort((x,y)=>(x==='Saved answers')-(y==='Saved answers')||x.localeCompare(y));
   $('bList').innerHTML=cats.map(c=>`<h2>${esc(c)}</h2><div class="card" style="padding:0 14px">${B.docs.filter(d=>(d.category||'Other')===c).map(d=>{const op=B.open===d.id;
-    return `<div class="bdoc" data-bdoc="${esc(d.id)}" role="button" tabindex="0" aria-expanded="${op}"><span class="bi">${d.kind==='note'?I_NOTE:d.kind==='image'?I_IMG:I_DOC}</span><span class="bt"><b>${esc(d.title)}</b><small>${esc(d.summary||'')}</small></span>${expChip(d)}</div>
-    ${op?`<div class="bdet"><p style="margin:0">${esc(d.summary||'')}</p>${(d.fields||[]).length?`<dl>${d.fields.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`:''}
-      <div class="row">${d.file?`<button class="btn alt sm" type="button" data-bview="${esc(d.id)}">View original</button>`:''}<button class="btn alt sm" type="button" data-bdel="${esc(d.id)}">Delete</button><span class="saved">Added ${esc(nice(ymd(new Date(d.added))))}</span></div></div>`:''}`}).join('')}</div>`).join('')}
-$('bAsk').addEventListener('submit',async e=>{e.preventDefault();const q=$('bQ').value.trim();if(!q||B.asking)return;B.asking=true;B.ans=null;render();
-  try{B.ans=await api('/api/brain',{method:'POST',body:{ask:q}})}catch(err){B.ans={answer:aiErr(err,'Couldn\'t answer that'),sources:[]}}B.asking=false;render()});
+    return `<div class="bdoc" data-bdoc="${esc(d.id)}" role="button" tabindex="0" aria-expanded="${op}"><span class="bi">${d.kind==='answer'?I_ANS:d.kind==='note'?I_NOTE:d.kind==='image'?I_IMG:I_DOC}</span><span class="bt"><b>${esc(d.title)}</b><small>${esc(d.summary||'')}</small></span>${expChip(d)}</div>
+    ${op?`<div class="bdet">${d.kind==='answer'?`<p class="bfull">${esc(d.text||d.summary||'')}</p>${(d.sources||[]).length?`<div class="bsrc">${d.sources.map(srcChip).join('')}</div>`:''}`:`<p style="margin:0">${esc(d.summary||'')}</p>`}${(d.fields||[]).length?`<dl>${d.fields.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`:''}
+      <div class="row">${d.file?`<button class="btn alt sm" type="button" data-bview="${esc(d.id)}">View original</button>`:''}<button class="btn alt sm" type="button" data-bdel="${esc(d.id)}">Delete</button><span class="saved">${d.kind==='answer'?'Saved '+esc(ansDate(d)):'Added '+esc(nice(ymd(new Date(d.added))))}</span></div></div>`:''}`}).join('')}</div>`).join('')}
+function showSaved(d){B.ans={q:d.question||d.title,answer:d.text||d.summary||'',sources:d.sources||[],from:ansDate(d),prev:d.id};render()}
+async function askBrain(q,prev){B.asking=true;B.ans=null;render();
+  try{const r=await api('/api/brain',{method:'POST',body:{ask:q}});B.ans={...r,q,prev:prev||null}}catch(err){B.ans={q,answer:aiErr(err,'Couldn\'t answer that'),sources:[],err:true}}B.asking=false;render()}
+$('bAsk').addEventListener('submit',e=>{e.preventDefault();const q=$('bQ').value.trim();if(!q||B.asking)return;
+  const m=savedMatch(q);if(m)return showSaved(m);askBrain(q)});
 document.addEventListener('click',e=>{const o=e.target.closest('[data-bopen]');if(o){B.open=o.dataset.bopen;render();document.querySelector(`[data-bdoc="${CSS.escape(B.open)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});return}
-  const dv=e.target.closest('[data-bdrive]');if(dv){const s=(B.ans?.sources||[]).find(x=>x.id===dv.dataset.bdrive);if(s)viewDrive(s);return}
+  const dv=e.target.closest('[data-bdrive]');if(dv){const s=[...(B.ans?.sources||[]),...B.docs.flatMap(d=>d.sources||[])].find(x=>x.type==='drive'&&x.id===dv.dataset.bdrive);if(s)viewDrive(s);return}
+  if(e.target.closest('#bAnsX')){B.ans=null;render();return}
+  if(e.target.closest('#bAgain')){const a=B.ans;if(a&&!B.asking)askBrain(a.q,a.prev);return}
+  if(e.target.closest('#bSaveAns')){const a=B.ans;if(!a||a.saving||a.saved)return;a.saving=true;render();
+    api('/api/brain',{method:'POST',body:{saveAnswer:{question:a.q,answer:a.answer,sources:a.sources||[],replace:a.prev||undefined}}})
+      .then(r=>{B.docs=[r.doc,...B.docs.filter(x=>x.id!==r.doc.id)];a.saved=r.doc.id;a.saving=false;toast(a.prev?'Saved answer updated':'Answer saved');render()})
+      .catch(err=>{a.saving=false;toast(err.message||'Couldn\'t save it');render()});return}
   if(e.target.closest('#bGoogleX')){S.meta.driveHint=true;saveMeta();render();return}
   const x=e.target.closest('[data-bupx]');if(x){B.ups=B.ups.filter(u=>u.id!==x.dataset.bupx);render()}});
 // The file is fetched inside the app (a Home Screen app doesn't share its sign-in with Safari).
