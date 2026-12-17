@@ -1,6 +1,6 @@
 // Per-user storage: one Redis hash per collection, one JSON value for settings.
 import { handler, requireUser, readBody, redis, getJSON, setJSON, userKey, httpError } from "./_lib.js";
-const KINDS = ["todos", "journal", "routines", "people", "habits"];
+const KINDS = ["todos", "journal", "routines", "people", "habits", "goals"];
 const okId = (id) => typeof id === "string" && /^[A-Za-z0-9_.:-]{1,80}$/.test(id);
 
 export default handler(async (req, res) => {

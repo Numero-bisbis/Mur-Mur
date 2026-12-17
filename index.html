@@ -418,6 +418,55 @@ html.railoff nav a,html.railoff nav a[aria-current=page]{width:calc(var(--railw)
 #railTab::before{content:"";position:absolute;left:3px;top:12px;bottom:12px;width:4px;border-radius:2px;background:light-dark(rgb(0 0 0/.18),rgb(255 255 255/.22))}
 html.railoff #railTab{display:block}
 @media(prefers-reduced-motion:reduce){nav,body,.bar{transition:none}}
+.sugg .rcv{font-size:12px;font-weight:600;color:var(--soft);letter-spacing:.01em;margin-bottom:3px}
+/* ===== Yearly goals ===== */
+.gyear{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 4px}
+.gyear b{font:600 22px/1 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;min-width:64px;text-align:center}
+.gsum{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;align-items:center;padding:14px 16px}
+.gsum .big{font-size:30px;font-weight:700;line-height:1}
+.gsum small{color:var(--soft);font-size:13px}
+.gtrack{position:relative;height:8px;border-radius:4px;background:var(--fill);margin-top:6px}
+.gtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--tint)}
+.gtrack u{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--ink);opacity:.55}
+.gqs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;font-size:11.5px;color:var(--soft);text-align:center}
+.gqs span.now{color:var(--tint);font-weight:700}
+.goal{background:var(--card);border-radius:16px;margin:12px 0;overflow:hidden;box-shadow:0 1px 2px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.4))}
+.ghead{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:inherit;text-align:left;padding:14px 16px}
+.gring{flex:none;width:48px;height:48px;position:relative}
+.gring svg{width:48px;height:48px;transform:rotate(-90deg)}
+.gring circle{fill:none;stroke-width:5}
+.gring .bg{stroke:var(--fill)}.gring .fg{stroke:var(--tint);stroke-linecap:round;transition:stroke-dashoffset .5s cubic-bezier(.3,.8,.3,1)}
+.gring b{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;font-weight:700}
+.gt{flex:1;min-width:0}
+.gt b{display:block;font-size:18px;font-weight:650;letter-spacing:-.01em;line-height:1.25}
+.gt small{display:block;color:var(--soft);font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gchev{flex:none;color:var(--soft);transition:transform .2s}.goal.open .gchev{transform:rotate(90deg)}
+.gbody{padding:0 16px 14px}
+.gwhy{font:italic 15px/1.45 "New York","Iowan Old Style",Georgia,serif;color:var(--soft);margin:0 0 8px}
+.gmetric{display:flex;align-items:center;gap:8px;font-size:14px;margin:4px 0 10px}
+.gmetric input{width:84px;height:32px;min-height:0;font-size:15px;font-weight:600;padding:0 10px;border:0!important;box-shadow:none!important;border-radius:9px;background:var(--fill);color:var(--ink)}
+.gq{margin-top:10px}
+.gq h4{display:flex;align-items:center;gap:6px;margin:0 0 2px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+.gq h4.now{color:var(--tint)}
+.gq h4 em{font-style:normal;font-weight:500;letter-spacing:0;text-transform:none}
+.gstep{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:.5px solid var(--line)}
+.gstep .chk{flex:none}
+.gstep span{flex:1;min-width:0;font-size:15.5px;line-height:1.3;overflow-wrap:anywhere}
+.gstep.done span{color:var(--soft);text-decoration:line-through}
+.gstep .gact{flex:none;display:flex;gap:2px;align-items:center}
+.gact button,.gact label{position:relative;display:inline-flex;align-items:center;gap:3px;height:28px;padding:0 7px;border:0;border-radius:99px;background:transparent;color:var(--soft);font-size:12.5px;font-weight:600;white-space:nowrap}
+.gact button.on,.gact label.on{background:var(--fill);color:var(--ink)}
+.gact svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gact input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;padding:0;border:0}
+.gnew{display:flex;gap:6px;margin-top:10px}
+.gnew input{flex:1;min-width:0;height:36px;min-height:0;font-size:15px;padding:0 12px}
+.gnew select{flex:none;width:86px;height:36px;min-height:0;font-size:14px;padding:0 8px}
+.gfoot{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.gadd{display:block;width:100%;height:46px;border:1.5px dashed var(--line);border-radius:14px;background:transparent;color:var(--tint);font-weight:600;font-size:15px;margin-top:6px}
+.gform{display:flex;flex-direction:column;gap:8px}
+.gform select{width:auto}
+.gtip{font-size:13px;color:var(--soft);margin:14px 2px}
+.gbadge{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--soft);background:var(--fill);border-radius:99px;padding:1px 7px;margin-left:4px;vertical-align:1px;white-space:nowrap}
 /* ===== Undo bar: small, dark glass, swipe or tap × to dismiss ===== */
 .toast{bottom:calc(84px + var(--sab));padding:4px 4px 4px 14px;gap:4px;border-radius:12px;font-size:14px;line-height:1.3;min-height:0;
   background:light-dark(rgb(44 44 48/.82),rgb(58 58 62/.86));color:#f2f2f7;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);
@@ -605,6 +654,7 @@ nav.glided a[aria-current=page]::before{display:none}
   <div class="logo" aria-hidden="true">m</div>
   <a href="#today" data-v="today" aria-label="Today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tip">Today</span></a>
   <a href="#week" data-v="week" aria-label="Week and routines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tip">Week &amp; routines</span></a>
+  <a href="#goals" data-v="goals" aria-label="Yearly goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span class="tip">Yearly goals</span></a>
   <a href="#habits" data-v="habits" aria-label="Habits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg><span class="tip">Habits</span></a>
   <a href="#journal" data-v="journal" aria-label="Journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M9 9h6M9 13h4"/></svg><span class="tip">Journal</span></a>
   <a href="#inbox" data-v="inbox" aria-label="Email to-dos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><span class="dot" id="nSugg" hidden>0</span><span class="tip">Email to-dos</span></a>
@@ -653,6 +703,20 @@ nav.glided a[aria-current=page]::before{display:none}
       <div class="row" style="justify-content:space-between"><div class="dchips" id="rDays"></div><button class="btn" type="submit">Add routine</button></div>
     </form>
     <ul class="list" id="rList"></ul>
+  </section>
+
+  <section id="v-goals" hidden>
+    <div class="gyear"><button class="jnav" type="button" id="gPrev" aria-label="Previous year"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="gYear"></b><button class="jnav" type="button" id="gNext" aria-label="Next year"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="card gsum" id="gSum"></div>
+    <div id="gList"></div>
+    <button class="gadd" type="button" id="gAddOpen">+ New goal</button>
+    <form class="card gform" id="gForm" hidden>
+      <input type="text" id="gTitle" placeholder="A big goal, e.g. Run a marathon" maxlength="100" required aria-label="Goal">
+      <input type="text" id="gWhy" placeholder="Why it matters to you (optional)" maxlength="200" aria-label="Why it matters">
+      <div class="row" style="gap:6px"><select id="gArea" aria-label="Area"></select><input type="number" id="gTarget" placeholder="Target (optional)" min="0" step="any" aria-label="Target number" style="width:130px"><input type="text" id="gUnit" placeholder="unit, e.g. km" maxlength="16" aria-label="Unit" style="width:90px"></div>
+      <div class="row" style="justify-content:flex-end;gap:6px"><button class="btn alt sm" type="button" id="gCancel">Cancel</button><button class="btn sm" type="submit">Add goal</button></div>
+    </form>
+    <p class="gtip">Tip: 3 to 5 big goals is plenty. Give each one a few milestones per quarter, then send this week's step to your to-dos.</p>
   </section>
 
   <section id="v-habits" hidden>
@@ -868,14 +932,14 @@ const mondayOf=s=>{const d=dow(s);return addDays(s,d===0?-6:1-d)};
 const validDays=a=>Array.isArray(a)?[...new Set(a.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))].sort():[];
 
 /* ---------- state ---------- */
-const KINDS=['todos','journal','routines','people','habits'];
-const S={todos:new Map(),journal:new Map(),routines:new Map(),people:new Map(),habits:new Map(),hlog:new Map(),meta:{suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''},ready:false};
+const KINDS=['todos','journal','routines','people','habits','goals'];
+const S={todos:new Map(),journal:new Map(),routines:new Map(),people:new Map(),habits:new Map(),goals:new Map(),hlog:new Map(),meta:{suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''},ready:false};
 let base=null,LS=null;try{LS=window.localStorage;LS.getItem('x')}catch(e){LS=null}
-const lsSave=()=>{if(base||!LS)return;try{LS.setItem('murmur',JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],habits:[...S.habits.values()],meta:S.meta}))}catch(e){}};
+const lsSave=()=>{if(base||!LS)return;try{LS.setItem('murmur',JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],habits:[...S.habits.values()],goals:[...S.goals.values()],meta:S.meta}))}catch(e){}};
 const lsLoad=()=>{if(!LS)return;try{const o=JSON.parse(LS.getItem('murmur')||'null');if(!o)return;for(const k of KINDS)o[k]?.forEach(x=>S[k].set(x.id,x));Object.assign(S.meta,o.meta||{})}catch(e){}};
 const writing=new Map();
 let cacheT=0;const queueCache=()=>{clearTimeout(cacheT);cacheT=setTimeout(()=>cacheSave(),400)};
-function put(kind,obj){S[kind].set(obj.id,obj);render();queueCache();
+function put(kind,obj){const was=kind==='todos'?S.todos.get(obj.id):null;S[kind].set(obj.id,obj);if(kind==='todos'&&obj.goal)syncStep(obj,was);render();queueCache();
   if(!base){lsSave();return Promise.resolve()}
   const key=kind+'/'+obj.id;const prev=writing.get(key)||Promise.resolve();
   const p=prev.then(()=>base.collection(kind).doc(obj.id).set(JSON.parse(JSON.stringify(obj)))).catch(e=>showErr(e?.code==='quota_exceeded'?'Storage is full. Delete some old items to save new ones.':'Could not save ('+(e?.code||'error')+'). Your change is on screen but may not be kept.'));
@@ -926,6 +990,7 @@ function todoRow(t){
   if(t.source==='email'){const u=safeUrl(t.url);chips.push(u?`<a class="chip mail" href="${esc(u)}" target="_blank" rel="noopener">Email: ${esc(t.from||'open')}</a>`:`<span class="chip mail">Email${t.from?': '+esc(t.from):''}</span>`)}
   if(t.source==='journal')chips.push('<span class="chip">From journal</span>');
   if(t.source==='photo')chips.push('<span class="chip">From photo</span>');
+  if(t.goal&&S.goals.get(t.goal.g))chips.push(`<a class="chip" href="#goals" data-gopen="${esc(t.goal.g)}">Goal: ${esc(S.goals.get(t.goal.g).title)}</a>`);
   if(t.person&&S.people.get(t.person))chips.push(`<a class="chip mail" href="#people">${esc(S.people.get(t.person).name)}</a>`);
   const info=chips;const top=t.focusDay===today&&!t.done;const open=openTodos.has(t.id);
   // Compact by default: one line with small hints. Tap the row to open its details.
@@ -943,8 +1008,8 @@ function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine 
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
   <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(r.text)}</span><span class="hint-s" title="${esc(daysLabel(r.days))}">Routine</span>${d?'':'<button class="chip" data-ract="skip" type="button" style="font-size:12px;padding:2px 8px">Skip</button>'}</div></div></li>`}
 let editing=false,weekStart=null,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
-const VIEWS=['today','week','habits','journal','inbox','people','sports','brain','insights','settings'];
-const TITLES={today:'Today',week:'Your week',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',brain:'Second brain',insights:'Insights',settings:'Settings'};
+const VIEWS=['today','week','goals','habits','journal','inbox','people','sports','brain','insights','settings'];
+const TITLES={today:'Today',week:'Your week',goals:'Yearly goals',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',brain:'Second brain',insights:'Insights',settings:'Settings'};
 const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
 function render(){
   const today=todayStr(),v=view();
@@ -960,6 +1025,7 @@ function render(){
   if(v==='today')renderToday(all,open,rt);
   if(v==='week')renderWeek();
   if(v==='habits')renderHabits();
+  if(v==='goals')renderGoals();
   if(v==='journal')renderJournal();
   if(v==='inbox')renderInbox();
   if(v==='insights')renderInsights();
@@ -1056,9 +1122,14 @@ function renderJournal(){
   $('entries').innerHTML=past.length?past.map(e=>{const x=parseYmd(e.id),m=x.toLocaleDateString(undefined,{month:'long',year:'numeric'});const head=m!==lastM?`<div class="jmonth">${esc(m)}</div>`:'';lastM=m;
     return `${head}<button class="jent" type="button" data-jday="${e.id}"><span class="dd"><small>${esc(x.toLocaleDateString(undefined,{weekday:'short'}))}</small><b>${x.getDate()}</b></span><span class="tx"><span>${esc(e.text)}</span><small>${e.mood&&MOODC[e.mood]?`<i style="background:${MOODC[e.mood]}"></i>${esc(e.mood)} · `:''}${words(e.text)} words${e.reflection?' · reflected':''}</small></span></button>`}).join(''):`<p class="empty">${q?'No pages match.':'Your past pages will show here.'}</p>`;
 }
+// "Received today, 9:40", "Received yesterday, 18:05", "Received Mon 14 Dec, 9:40"
+function recvd(v){if(!v)return'';const d=new Date(v.length===10?v+'T12:00:00':v);if(isNaN(d))return'';const day=ymd(d),t=todayStr(),hasT=v.length>10;
+  const tm=hasT?', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'';
+  if(day===t)return'Received today'+tm;if(day===addDays(t,-1))return'Received yesterday'+tm;
+  return'Received '+d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'})+tm}
 function renderInbox(){
   const sg=S.meta.suggestions||[];$('allRow').hidden=sg.length<2;
-  $('suggs').innerHTML=sg.length?sg.map((s,i)=>{const u=safeUrl(s.url);return `<div class="card sugg"><div class="t">${esc(s.text)}</div>
+  $('suggs').innerHTML=sg.length?sg.map((s,i)=>{const u=safeUrl(s.url);const rc=recvd(s.received);return `<div class="card sugg">${rc?`<div class="rcv">${esc(rc)}</div>`:''}<div class="t">${esc(s.text)}</div>
     <div class="why">${esc(s.why||'')}${s.why?' · ':''}${esc(s.from||'')}: ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.subject||'open email')}</a>`:esc(s.subject||'')}</div>
     <div class="row">${s.due?`<span class="chip">${esc(nice(s.due))}</span>`:''}${s.priority==='high'?'<span class="chip high">Important</span>':''}
     <button class="btn sm" data-sadd="${i}" type="button">Add to-do</button><button class="btn alt sm" data-sdraft="${i}" type="button">Suggest a reply</button><button class="btn alt sm" data-sdis="${i}" type="button">Dismiss</button></div></div>`}).join(''):'<p class="empty">No suggestions waiting. Scan your inbox to look for new ones.</p>';
@@ -1581,6 +1652,88 @@ Recent entries: ${JSON.stringify(recent)}`,{modelTier:'default'});
     const off=root.classList.contains('railoff');
     if(dx<0&&!off)setRail(true);else if(dx>0&&off)setRail(false)},{passive:true});
 }
+/* ---------- yearly goals ---------- */
+// Goal -> quarterly milestones -> steps (from OKRs, the 12-Week Year and "next action" thinking).
+// A step can become a to-do (optionally on a date); finishing that to-do ticks the step, and the other way round.
+const G_AREAS=['Health','Career','Money','Relationships','Growth','Home','Fun','Other'];
+const gState={year:null,open:new Set(),newQ:{}};
+const gYearNow=()=>{const d=parseYmd(todayStr());return d.getMonth()===11?d.getFullYear()+1:d.getFullYear()};
+const gYear=()=>gState.year||gYearNow();
+const gQuarterNow=y=>{const d=parseYmd(todayStr());return d.getFullYear()===y?Math.floor(d.getMonth()/3)+1:d.getFullYear()<y?0:5};
+const goalsOf=y=>[...S.goals.values()].filter(g=>g.year===y&&!g.archived).sort((a,b)=>(a.created||0)-(b.created||0));
+function gProgress(g){const st=g.steps||[];const sp=st.length?st.filter(x=>x.done).length/st.length:null;
+  const mp=g.metric&&g.metric.target>0?Math.min(1,(Number(g.metric.current)||0)/g.metric.target):null;
+  return mp!=null&&sp!=null?(mp+sp)/2:mp!=null?mp:sp??0}
+function ring(p){const r=20,c=2*Math.PI*r;return `<span class="gring"><svg viewBox="0 0 48 48"><circle class="bg" cx="24" cy="24" r="${r}"/><circle class="fg" cx="24" cy="24" r="${r}" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c*(1-p)).toFixed(1)}"/></svg><b>${Math.round(p*100)}%</b></span>`}
+const G_TODO='<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>',G_CAL='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
+const Q_NAMES=['Anytime','Q1 · Jan–Mar','Q2 · Apr–Jun','Q3 · Jul–Sep','Q4 · Oct–Dec'];
+function renderGoals(){const y=gYear(),gs=goalsOf(y),qn=gQuarterNow(y);
+  $('gYear').textContent=y;
+  const d=parseYmd(todayStr()),yp=d.getFullYear()<y?0:d.getFullYear()>y?1:(d-new Date(y,0,1))/(new Date(y+1,0,1)-new Date(y,0,1));
+  const avg=gs.length?gs.reduce((a,g)=>a+gProgress(g),0)/gs.length:0;
+  const steps=gs.flatMap(g=>g.steps||[]),done=steps.filter(x=>x.done).length;
+  $('gSum').innerHTML=`<span class="big">${Math.round(avg*100)}%</span><span><b>${gs.length} goal${gs.length===1?'':'s'}</b> · ${done}/${steps.length} steps done<br><small>${yp<=0?`${y} hasn't started yet: a good time to plan.`:yp>=1?`${y} is over.`:`${Math.round(yp*100)}% of the year gone`}</small></span>
+    <div class="gtrack" style="grid-column:1/-1" title="Bar: your progress. Line: how much of the year has passed."><i style="width:${(avg*100).toFixed(1)}%"></i>${yp>0&&yp<1?`<u style="left:${(yp*100).toFixed(1)}%"></u>`:''}</div>
+    <div class="gqs">${[1,2,3,4].map(q=>`<span class="${q===qn?'now':''}">Q${q}</span>`).join('')}</div>`;
+  if(!gs.length){$('gList').innerHTML=`<p class="empty" style="margin-top:14px">What would make ${y} a great year? Add 3 to 5 big goals, like "Run a half marathon", "Save £10,000" or "Learn to play a full piece on piano".</p>`;return}
+  $('gList').innerHTML=gs.map(g=>{const op=gState.open.has(g.id),p=gProgress(g),st=g.steps||[];
+    const next=st.find(x=>!x.done&&(x.q===qn||!x.q))||st.find(x=>!x.done);
+    const sub=next?'Next: '+next.text:st.length?'All steps done':g.why||g.area||'Add milestones to break it down';
+    let body='';
+    if(op){const qs=[1,2,3,4,0].filter(q=>st.some(x=>(x.q||0)===q));
+      body=`<div class="gbody">${g.why?`<p class="gwhy">${esc(g.why)}</p>`:''}
+      ${g.metric?`<div class="gmetric"><input type="number" step="any" min="0" value="${esc(String(g.metric.current||0))}" data-gmet="${esc(g.id)}" aria-label="Current progress"> <span>of ${esc(String(g.metric.target))} ${esc(g.metric.unit||'')}</span></div>`:''}
+      ${qs.map(q=>`<div class="gq"><h4 class="${q&&q===qn?'now':''}">${Q_NAMES[q]}${q&&q===qn?' <em>· now</em>':''}</h4>${st.filter(x=>(x.q||0)===q).map(x=>{const td=x.todo&&S.todos.get(x.todo);
+        return `<div class="gstep${x.done?' done':''}" data-g="${esc(g.id)}" data-s="${esc(x.id)}"><button class="chk" type="button" data-gs="toggle" aria-label="${x.done?'Mark not done':'Mark done'}">${x.done?TICK:''}</button><span>${esc(x.text)}</span>
+        <span class="gact">${x.done?'':`<button type="button" data-gs="todo" class="${td?'on':''}" aria-label="${td?'In your to-dos':'Add to to-dos'}">${G_TODO}${td?'To-do':''}</button><label class="${x.due?'on':''}" aria-label="Schedule">${G_CAL}${x.due?esc(shortD(x.due)):''}<input type="date" data-gs="date" value="${esc(x.due||'')}"></label>`}<button type="button" data-gs="del" aria-label="Delete step"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span></div>`}).join('')}</div>`).join('')}
+      <form class="gnew" data-gnew="${esc(g.id)}"><input type="text" placeholder="Add a milestone or step" maxlength="140" aria-label="New step"><select aria-label="Quarter">${[1,2,3,4,0].map(q=>`<option value="${q}"${q===(gState.newQ[g.id]??(qn>=1&&qn<=4?qn:1))?' selected':''}>${q?'Q'+q:'Anytime'}</option>`).join('')}</select><button class="btn sm" type="submit">Add</button></form>
+      <div class="gfoot"><button class="btn alt sm" type="button" data-gai="${esc(g.id)}">Break it down for me</button><button class="btn alt sm" type="button" data-gdel="${esc(g.id)}">Delete goal</button></div></div>`}
+    return `<div class="goal${op?' open':''}" data-goal="${esc(g.id)}"><button class="ghead" type="button" data-gtog="${esc(g.id)}" aria-expanded="${op}">${ring(p)}<span class="gt"><b>${esc(g.title)}</b><small>${g.area?esc(g.area)+' · ':''}${esc(sub)}</small></span><svg class="gchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>${body}</div>`}).join('')}
+function gSave(g){put('goals',{...g,updated:Date.now()})}
+function gStepEdit(gid,sid,fn){const g=S.goals.get(gid);if(!g)return null;const prev={...g,steps:(g.steps||[]).map(x=>({...x}))};const steps=(g.steps||[]).map(x=>x.id===sid?fn({...x}):x).filter(Boolean);gSave({...g,steps});return prev}
+// Keep a goal step and its to-do in step with each other.
+function syncStep(t,was){const g=S.goals.get(t.goal.g);if(!g)return;const st=(g.steps||[]).find(x=>x.id===t.goal.s);if(!st)return;
+  if(!!st.done!==!!t.done||(t.due||null)!==(st.due||null))S.goals.set(g.id,{...g,steps:g.steps.map(x=>x.id===st.id?{...x,done:!!t.done,due:t.due||null}:x),updated:Date.now()}),put('goals',S.goals.get(g.id))}
+function stepTodo(g,x,due){let t=x.todo&&S.todos.get(x.todo);
+  if(t){t={...t,due:due===undefined?t.due:due};S.todos.set(t.id,t);put('todos',t);return t}
+  t=newTodo(x.text,{due:due||null,source:'goal'});t.goal={g:g.id,s:x.id};put('todos',t);return t}
+$('gPrev').addEventListener('click',()=>{gState.year=gYear()-1;render()});
+$('gNext').addEventListener('click',()=>{gState.year=gYear()+1;render()});
+$('gAddOpen').addEventListener('click',()=>{$('gForm').hidden=false;$('gAddOpen').hidden=true;$('gTitle').focus()});
+$('gCancel').addEventListener('click',()=>{$('gForm').hidden=true;$('gAddOpen').hidden=false});
+$('gArea').innerHTML='<option value="">Area</option>'+G_AREAS.map(a=>`<option>${a}</option>`).join('');
+$('gForm').addEventListener('submit',e=>{e.preventDefault();const title=$('gTitle').value.trim();if(!title)return;const tg=Number($('gTarget').value);
+  const g={id:uid(),year:gYear(),title:title.slice(0,100),why:$('gWhy').value.trim().slice(0,200),area:$('gArea').value||null,metric:tg>0?{target:tg,current:0,unit:$('gUnit').value.trim().slice(0,16)}:null,steps:[],created:Date.now()};
+  put('goals',g);gState.open.add(g.id);['gTitle','gWhy','gTarget','gUnit'].forEach(i=>$(i).value='');$('gArea').value='';$('gForm').hidden=true;$('gAddOpen').hidden=false;toast('Added '+g.title,[{kind:'goals',id:g.id,prev:null}]);render()});
+$('gList').addEventListener('click',e=>{
+  const tg=e.target.closest('[data-gtog]');if(tg){const id=tg.dataset.gtog;gState.open.has(id)?gState.open.delete(id):gState.open.add(id);render();return}
+  const dl=e.target.closest('[data-gdel]');if(dl){const g=S.goals.get(dl.dataset.gdel);if(!g)return;if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent='Tap again to delete';return}
+    del('goals',g.id);toast('Deleted '+g.title,[{kind:'goals',id:g.id,prev:g}]);return}
+  const ai=e.target.closest('[data-gai]');if(ai){gBreakdown(ai.dataset.gai,ai);return}
+  const b=e.target.closest('[data-gs]');if(!b||b.dataset.gs==='date')return;const row=b.closest('[data-s]'),gid=row.dataset.g,sid=row.dataset.s,g=S.goals.get(gid),x=(g?.steps||[]).find(y=>y.id===sid);if(!x)return;
+  if(b.dataset.gs==='toggle'){const prev=gStepEdit(gid,sid,y=>({...y,done:!y.done}));const t=x.todo&&S.todos.get(x.todo);if(t&&!!t.done===!!x.done){const tp={...t};S.todos.set(t.id,{...t,done:!x.done,doneAt:x.done?null:Date.now()});put('todos',S.todos.get(t.id));toast(x.done?'Step reopened':'Step done: '+x.text,[{kind:'goals',prev},{kind:'todos',prev:tp}])}else toast(x.done?'Step reopened':'Step done: '+x.text,[{kind:'goals',prev}]);return}
+  if(b.dataset.gs==='todo'){if(x.todo&&S.todos.get(x.todo)){toast('Already in your to-dos'+(x.due?' for '+nice(x.due):''));return}const t=stepTodo(g,x,x.due);gStepEdit(gid,sid,y=>({...y,todo:t.id}));toast('Added to your to-dos: '+x.text,[{kind:'todos',id:t.id,prev:null}]);return}
+  if(b.dataset.gs==='del'){const prev=gStepEdit(gid,sid,()=>null);toast('Step deleted',[{kind:'goals',prev}]);return}});
+$('gList').addEventListener('change',e=>{
+  const m=e.target.closest('[data-gmet]');if(m){const g=S.goals.get(m.dataset.gmet);if(g?.metric){gSave({...g,metric:{...g.metric,current:Math.max(0,Number(m.value)||0)}})}return}
+  const dt=e.target.closest('[data-gs=date]');if(dt){const row=dt.closest('[data-s]'),gid=row.dataset.g,sid=row.dataset.s,g=S.goals.get(gid),x=(g?.steps||[]).find(y=>y.id===sid);if(!x)return;const due=validDate(dt.value)||null;
+    // A dated step lands in your to-dos (and Today, Week) on that day.
+    const t=due||x.todo?stepTodo(g,x,due):null;gStepEdit(gid,sid,y=>({...y,due,todo:t?t.id:y.todo}));if(due)toast(`Scheduled for ${nice(due)}: ${x.text}`)}});
+$('gList').addEventListener('submit',e=>{const f=e.target.closest('[data-gnew]');if(!f)return;e.preventDefault();const inp=f.querySelector('input'),q=Number(f.querySelector('select').value),text=inp.value.trim();if(!text)return;
+  const g=S.goals.get(f.dataset.gnew);if(!g)return;gState.newQ[g.id]=q;gSave({...g,steps:[...(g.steps||[]),{id:uid(),text:text.slice(0,140),q,done:false,due:null,todo:null}]});setTimeout(()=>{const n=document.querySelector(`[data-gnew="${CSS.escape(g.id)}"] input`);n&&n.focus()},30)});
+document.addEventListener('click',e=>{const o=e.target.closest('[data-gopen]');if(o){gState.open.add(o.dataset.gopen);const g=S.goals.get(o.dataset.gopen);if(g)gState.year=g.year}});
+async function gBreakdown(gid,btn){const g=S.goals.get(gid);if(!g)return;if(!sample){toast('Smart features need the AI key to be set up.');return}
+  btn.disabled=true;const was=btn.textContent;btn.textContent='Thinking…';
+  try{const r=await sample.json(`Help break down a yearly goal into a realistic plan. Today is ${todayStr()}. The goal is for ${g.year}.
+Goal: ${JSON.stringify(g.title)}${g.why?`\nWhy it matters: ${JSON.stringify(g.why)}`:''}${g.metric?`\nTarget: ${g.metric.target} ${g.metric.unit||''} (now ${g.metric.current||0})`:''}
+Existing steps: ${JSON.stringify((g.steps||[]).map(x=>({q:x.q,text:x.text,done:!!x.done})))}
+Use quarterly milestones (like the 12-Week Year and OKRs): for each quarter give 1-2 measurable milestones and 1-3 concrete first actions, short and specific, written as things to do. Skip quarters already in the past. Don't repeat existing steps. Return ONLY JSON {"steps":[{"q":1|2|3|4,"text":"..."}]} with at most 14 steps.`,{modelTier:'default'});
+    const list=(r?.steps||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).slice(0,14).map(x=>({id:uid(),text:x.text.trim().slice(0,140),q:[1,2,3,4].includes(Number(x.q))?Number(x.q):0,done:false,due:null,todo:null}));
+    if(!list.length){toast('No new steps suggested.');return}
+    const prev={...g};gSave({...S.goals.get(gid),steps:[...(S.goals.get(gid).steps||[]),...list]});toast(`Added ${list.length} steps to ${g.title}`,[{kind:'goals',prev}])}
+  catch(err){toast(aiErr(err,'Couldn\'t break it down right now'))}
+  finally{btn.disabled=false;btn.textContent=was}}
+
 /* ---------- voice / typed commands ---------- */
 async function runCommand(said,where){
   said=String(said||'').trim();if(!said)return;where=where||view();
@@ -1702,7 +1855,7 @@ async function scan(auto){
     const r=await mcp.callTool('Gmail','search_threads',{query:`in:inbox newer_than:${days}d -category:promotions -category:social`,pageSize:40,view:'THREAD_VIEW_SUMMARY'});
     const threads=(r?.payload?.threads)||[];const seen=new Set(S.meta.seen||[]);
     const fresh=threads.filter(t=>t&&t.id&&!seen.has(t.id)).map(t=>{const m=(t.messages||[])[0]||{};const who=(m.addressDisplayNames||[]).find(a=>a.emailAddress===m.sender);
-      return{threadId:String(t.id),from:String(who?.displayName||m.sender||'').slice(0,80),subject:String(m.subject||'').slice(0,200),snippet:String(m.snippet||'').slice(0,400),date:String(m.date||'').slice(0,10),url:safeUrl(t.viewUrl)}});
+      return{threadId:String(t.id),from:String(who?.displayName||m.sender||'').slice(0,80),subject:String(m.subject||'').slice(0,200),snippet:String(m.snippet||'').slice(0,400),date:String(m.date||'').slice(0,10),received:String(m.date||'').slice(0,30),url:safeUrl(t.viewUrl)}});
     S.meta.scanGranted=true;
     if(!fresh.length){S.meta.lastScan=Date.now();saveMeta();render();scanMsg(threads.length?'No new email since your last scan.':'No inbox email in that window.');return}
     if(!sample){scanMsg('Smart suggestions need the AI key to be set up.',true);return}
@@ -1711,11 +1864,11 @@ async function scan(auto){
 For each email below, decide if it asks the reader to DO something: reply with information, pay or check a bill, confirm or attend an appointment, sign or send a document, fix or book something, meet a deadline. Skip newsletters, marketing, receipts with nothing to do, automated notifications that need no action, and anything already handled.
 Write each to-do as a short imperative phrase that makes sense on its own (e.g. "Reply to Sam about the repair"). Set due as YYYY-MM-DD only if the email gives or clearly implies a date. priority "high" only for money, legal, health or a deadline within 3 days.
 Return ONLY JSON {"todos":[{"threadId":"...","text":"...","due":null,"priority":"normal","why":"6-12 words on why"}]}. At most one to-do per email unless it clearly asks for two separate things.
-Emails (JSON): ${JSON.stringify(fresh)}`,{modelTier:'default'});
+Emails (JSON): ${JSON.stringify(fresh.map(({received,...f})=>f))}`,{modelTier:'default'});
     const byId=new Map(fresh.map(f=>[f.threadId,f]));
     const existing=new Set([...S.todos.values()].map(t=>t.threadId).filter(Boolean));
     const list=(out?.todos||[]).filter(x=>x&&typeof x.text==='string'&&x.text.trim()&&byId.has(String(x.threadId))&&!existing.has(String(x.threadId))).slice(0,30)
-      .map(x=>{const f=byId.get(String(x.threadId));return{text:x.text.trim().slice(0,200),due:validDate(x.due),priority:x.priority==='high'?'high':'normal',why:typeof x.why==='string'?x.why.slice(0,140):'',threadId:f.threadId,from:f.from,subject:f.subject,url:f.url}});
+      .map(x=>{const f=byId.get(String(x.threadId));return{text:x.text.trim().slice(0,200),due:validDate(x.due),priority:x.priority==='high'?'high':'normal',why:typeof x.why==='string'?x.why.slice(0,140):'',threadId:f.threadId,from:f.from,subject:f.subject,url:f.url,received:f.received||f.date||null}});
     S.meta.suggestions=[...list,...(S.meta.suggestions||[])].slice(0,60);
     S.meta.seen=[...fresh.map(f=>f.threadId),...(S.meta.seen||[])].slice(0,500);
     S.meta.lastScan=Date.now();saveMeta();render();
@@ -1901,7 +2054,7 @@ function makeDict(){
       try{rec.start()}catch(err){rej({code:'dismissed'})}})},
     stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}}}
 const CACHE_KEY='murmur-cache-v1';
-function cacheSave(){try{LS&&LS.setItem(CACHE_KEY,JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],people:[...S.people.values()],habits:[...S.habits.values()],hlog:[...S.hlog.values()],meta:S.meta,sports:SP}))}catch(e){}}
+function cacheSave(){try{LS&&LS.setItem(CACHE_KEY,JSON.stringify({todos:[...S.todos.values()],journal:[...S.journal.values()],routines:[...S.routines.values()],people:[...S.people.values()],habits:[...S.habits.values()],goals:[...S.goals.values()],hlog:[...S.hlog.values()],meta:S.meta,sports:SP}))}catch(e){}}
 function cacheLoad(){try{const o=JSON.parse(LS?.getItem(CACHE_KEY)||'null');if(!o)return false;for(const k of KINDS)S[k]=new Map((o[k]||[]).map(x=>[x.id,x]));S.hlog=new Map((o.hlog||[]).map(x=>[x.id,x]));Object.assign(S.meta,o.meta||{});if(o.sports)SP=o.sports;return true}catch(e){return false}}
 const META_DEFAULTS=()=>({suggestions:[],seen:[],lastScan:0,autoScan:false,scanGranted:false,calOn:false,focus:{},plan:null,lastCmd:null,waiting:[],waitDone:[],waName:''});
 async function loadAll(){const d=await api('/api/data');for(const k of KINDS)S[k]=new Map((d[k]||[]).map(x=>[x.id,x]));S.hlog=new Map((d.hlog||[]).map(x=>[x.id,x]));S.meta=Object.assign(META_DEFAULTS(),d.meta||{});seedHabits();cacheSave()}
