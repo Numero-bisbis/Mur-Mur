@@ -8,7 +8,7 @@ function parseFrom(v) {
 }
 
 // Plain text of a message: the text/plain part, or the HTML part with tags removed. Quoted history is cut.
-function bodyText(payload) {
+function bodyText(payload, max = 2500) {
   const parts = [];
   const walk = (p) => { if (!p) return; if (p.body?.data && /^text\/(plain|html)/.test(p.mimeType || "")) parts.push(p); (p.parts || []).forEach(walk); };
   walk(payload);
@@ -22,16 +22,27 @@ function bodyText(payload) {
     if (/^(On .+wrote:|Le .+a écrit\s*:|El .+escribió:|-----Original Message-----|From: .+)$/i.test(line.trim())) break;
     lines.push(line);
   }
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2500);
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 }
 
 // One thread's last messages as text, for drafting a reply.
-export async function threadText(email, threadId) {
+// full: for reading inside Murmur (more messages, whole bodies, attachment names). The id may also be a message id.
+export async function threadText(email, threadId, { full = false } = {}) {
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(threadId)) throw httpError(400, "Bad thread");
-  const t = await google(email, `https://gmail.googleapis.com/gmail/v1/users/me/threads/${threadId}?format=full`);
-  const msgs = (t.messages || []).slice(-6).map((m) => {
+  const get = (id) => google(email, `https://gmail.googleapis.com/gmail/v1/users/me/threads/${id}?format=full`);
+  let t;
+  try { t = await get(threadId); }
+  catch (e) {
+    if (!full || (e.status !== 404 && e.status !== 400)) throw e;
+    const m = await google(email, `https://gmail.googleapis.com/gmail/v1/users/me/messages/${threadId}?format=minimal`);
+    threadId = m.threadId; t = await get(threadId);
+  }
+  const files = (p, out = []) => { if (!p) return out; if (p.filename && p.body?.attachmentId) out.push(p.filename); (p.parts || []).forEach((x) => files(x, out)); return out; };
+  const msgs = (t.messages || []).slice(full ? -12 : -6).map((m) => {
     const from = parseFrom(header(m, "from"));
-    return { from: from.name || from.email, fromEmail: from.email, date: new Date(Number(m.internalDate) || Date.now()).toISOString(), text: bodyText(m.payload) || m.snippet || "" };
+    const o = { from: from.name || from.email, fromEmail: from.email, date: new Date(Number(m.internalDate) || Date.now()).toISOString(), text: bodyText(m.payload, full ? 30_000 : 2500) || m.snippet || "" };
+    if (full) { o.to = header(m, "to"); o.files = files(m.payload).slice(0, 10); }
+    return o;
   });
   return { threadId, subject: header((t.messages || [])[0] || {}, "subject"), messages: msgs };
 }
@@ -39,7 +50,7 @@ export async function threadText(email, threadId) {
 export default handler(async (req, res) => {
   const email = requireUser(req);
   const body = await readBody(req);
-  if (body.threadId) return res.json(await threadText(email, String(body.threadId)));
+  if (body.threadId) return res.json(await threadText(email, String(body.threadId), { full: !!body.full }));
   const { query = "", pageSize = 20 } = body;
   if (typeof query !== "string" || query.length > 500) throw httpError(400, "Bad query");
   const n = Math.max(1, Math.min(50, Number(pageSize) || 20));

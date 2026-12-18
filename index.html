@@ -619,6 +619,15 @@ nav.glided a[aria-current=page]::before{display:none}
 #vBody{height:calc(100% - 64px - var(--sat,0px));overflow:auto;-webkit-overflow-scrolling:touch}
 #vBody img{display:block;max-width:100%;margin:0 auto}
 #vBody iframe{width:100%;height:100%;border:0;background:#fff}
+.mread{padding:0 16px}
+.mmsg{padding:14px 0;border-bottom:.5px solid var(--line)}
+.mmsg .mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.mmsg .mh small,.mmsg .mto{color:var(--soft);font-size:13px}
+.mmsg .mto{display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mmsg .mtext{white-space:pre-wrap;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+.mmsg .mtext a{color:var(--tint)}
+.mmsg .mfiles{margin-top:10px;font-size:14px;color:var(--soft)}
+.mread .mweb{text-decoration:none;display:inline-flex;align-items:center}
 .bask{display:flex;gap:8px;align-items:center;padding:8px}
 .bask input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;font-size:16px}
 .bans{white-space:pre-wrap;line-height:1.5}
@@ -828,10 +837,10 @@ nav.glided a[aria-current=page]::before{display:none}
         <b>Daily Clef</b>: when the daily goal is reached it sends <code>{"habit":"theory","name":"Music theory","date":"…","done":true}</code>. The Music theory habit is created by the first check-in.<br>
         <b>Reading</b>: Kindle has no way to share reading time. Log it here or by voice ("read 20 minutes"), or make an iPhone Shortcut automation, for example when the Kindle app closes, that asks "Minutes read?" and sends <code>{"habit":"reading","date":"…","value":20,"unit":"min","source":"Kindle"}</code>.</p>
       </details></div>
-    <div class="card" id="stMail" hidden><h3 style="margin-top:0">Email links</h3>
-      <label class="row" style="justify-content:space-between;gap:12px"><span>Open emails in the Gmail app</span><input type="checkbox" id="gmApp"></label>
-      <p class="hint" style="margin:6px 0 0">Murmur opens the email in the Gmail app when it's installed, and in the browser if it isn't. If the wrong Gmail account opens, change the account number below (1 is the first account in the Gmail app).</p>
-      <div class="row" style="margin-top:6px"><span class="saved">Account in the Gmail app</span><select id="gmAcct" aria-label="Gmail account number"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0">0</option></select></div></div>
+    <div class="card" id="stMail"><h3 style="margin-top:0">Email links</h3>
+      <label class="row" style="justify-content:space-between;gap:12px"><span>Open emails</span><select id="gmOpen" aria-label="Where emails open"><option value="murmur">In Murmur</option><option value="web">In Gmail on the web</option><option value="app">In the Gmail app</option></select></label>
+      <p class="hint" style="margin:6px 0 0">In Murmur, you read the email right here (read-only), with a button to open it in Gmail. The Gmail app doesn't always open the right email from a link.</p>
+      <div class="row" id="gmAcctRow" style="margin-top:6px"><span class="saved">Account in the Gmail app</span><select id="gmAcct" aria-label="Gmail account number"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="0">0</option></select></div></div>
     <div class="card" id="stInstall"><h3 style="margin-top:0">Add to your Home Screen</h3><p id="stInstallTxt" style="margin:0"></p></div>
     <div class="card"><h3 style="margin-top:0">Other calendars</h3><p style="margin:0 0 8px">Show your iCloud or Outlook calendar next to Google Calendar. Murmur only reads them.</p>
       <div id="icsList"></div>
@@ -850,7 +859,10 @@ nav.glided a[aria-current=page]::before{display:none}
   <section id="v-brain" hidden>
     <form class="card bask" id="bAsk"><input type="text" id="bQ" placeholder="Ask anything…" autocomplete="off" aria-label="Ask your second brain" enterkeyhint="send"><button class="icon" type="button" data-dict="bQ" aria-label="Ask by voice"></button><button class="btn" type="submit" id="bGo">Ask</button></form>
     <div id="bAns"></div>
-    <div class="row" style="margin-top:12px"><label class="btn sm" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">+ Add document<input type="file" id="bFile" accept="image/*,application/pdf,text/plain,.txt,.md" multiple hidden></label><button class="btn alt sm" type="button" id="bNoteOpen">+ Note</button></div>
+    <div class="row" style="margin-top:12px"><label class="btn sm" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">+ Add document<input type="file" id="bFile" accept="image/*,application/pdf,text/plain,.txt,.md,.csv,.json,.html,.htm,.docx,.rtf,.eml,.ics,.vcf,.xml" multiple hidden></label><button class="btn alt sm" type="button" id="bLinkOpen">+ Link</button><button class="btn alt sm" type="button" id="bNoteOpen">+ Note</button></div>
+    <form class="card" id="bLink" hidden><input type="url" id="bLUrl" placeholder="Paste a link: Google Doc, Sheet, Slides, Drive file or web page" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" style="width:100%">
+      <div class="row" style="margin-top:8px"><button class="btn sm" type="submit">Save link</button><button class="btn alt sm" type="button" id="bLinkX">Cancel</button></div>
+      <p class="hint" style="margin:6px 0 0">Google files are read through your Google Drive (read-only). Web pages must be public: pages behind a sign-in can't be read, so save them as PDF or paste the text as a note.</p></form>
     <div id="bUp"></div>
     <div id="bGoogle"></div>
     <form class="card" id="bNote" hidden><input type="text" id="bNTitle" placeholder="Title, e.g. Blood type, Wi-Fi password, Bank details" maxlength="120" style="width:100%"><textarea id="bNText" rows="4" placeholder="What should Murmur remember?" style="width:100%;margin-top:8px"></textarea>
@@ -1259,14 +1271,32 @@ $('hForm').addEventListener('submit',e=>{e.preventDefault();const n=$('hName').v
 /* ---------- open Gmail links in the Gmail app on iPhone ---------- */
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const gmailThread=(a)=>{const u=String(a.getAttribute('href')||'');const m=/#[a-z]+\/([A-Za-z0-9]{10,})/.exec(u);return m?m[1]:null};
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://mail.google.com"]');if(!a||!IOS||S.meta.gmailApp===false)return;
-  const id=gmailThread(a);const web=a.href;e.preventDefault();
+// Where emails open: inside Murmur (default), Gmail on the web, or the Gmail app (iPhone).
+const mailMode=()=>['murmur','web','app'].includes(S.meta.mailOpen)?S.meta.mailOpen:'murmur';
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="https://mail.google.com"]');if(!a||a.hasAttribute('data-mweb')||/[?&]view=cm/.test(a.href))return;
+  const id=gmailThread(a);const web=a.href,mode=mailMode();
+  if(mode==='murmur'&&id&&base){e.preventDefault();openMail(id,web);return}
+  if(mode!=='app'||!IOS)return;e.preventDefault();
   const app=id?`googlegmail:///cv=${id}/accountId=${Number(S.meta.gmailAcct??1)}&create-new-tab`:'googlegmail://';
   let left=false;const onHide=()=>{left=true};document.addEventListener('visibilitychange',onHide,{once:true});
   location.href=app;
   // No Gmail app (or it didn't open): fall back to the web.
   setTimeout(()=>{document.removeEventListener('visibilitychange',onHide);if(!left&&document.visibilityState==='visible')window.open(web,'_blank','noopener')},1400)},true);
-$('gmApp').addEventListener('change',e=>{S.meta.gmailApp=e.target.checked;saveMeta()});
+$('gmOpen').addEventListener('change',e=>{S.meta.mailOpen=e.target.value;saveMeta();renderSettings()});
+// Read an email inside Murmur (read-only). Falls back to Gmail on the web.
+const linkify=t=>esc(t).replace(/https?:\/\/[^\s<>"']+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u.length>60?u.slice(0,57)+'…':u}</a>`);
+let vKeepFn=null;
+async function openMail(id,web){vKeepFn=null;vDrive=null;$('vTitle').textContent='Email';$('vKeep').hidden=true;$('vShare').hidden=true;
+  $('vBody').innerHTML='<div class="bup" style="padding:20px"><i></i>Opening the email…</div>';if(!$('viewDlg').open)$('viewDlg').showModal();
+  const webBtn=`<a class="btn alt sm mweb" href="${esc(web)}" target="_blank" rel="noopener" data-mweb>Open in Gmail</a>`;
+  try{const t=await api('/api/gmail',{method:'POST',body:{threadId:id,full:true}});
+    $('vTitle').textContent=t.subject||'Email';
+    $('vBody').innerHTML=`<div class="mread">${(t.messages||[]).map(m=>`<article class="mmsg"><div class="mh"><b>${esc(m.from||m.fromEmail||'')}</b><small>${esc(new Date(m.date).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</small></div>${m.to?`<small class="mto">To ${esc(m.to)}</small>`:''}<div class="mtext">${linkify(m.text||'')}</div>${(m.files||[]).length?`<div class="mfiles">📎 ${m.files.map(esc).join(', ')} <small>(open in Gmail to download)</small></div>`:''}</article>`).join('')}<div class="row" style="margin:14px 0 30px">${webBtn}</div></div>`;
+    vKeepFn=async()=>{const text=(t.messages||[]).map(m=>`From: ${m.from} <${m.fromEmail}>\nDate: ${new Date(m.date).toLocaleString()}\n\n${m.text}`).join('\n\n———\n\n');
+      const r=await api('/api/brain',{method:'POST',body:{note:{title:(t.subject||'Email').slice(0,120),text:text.slice(0,30000)}}});return r.doc};
+    $('vKeep').hidden=false;$('vKeep').textContent='Save to brain';$('vKeep').disabled=false}
+  catch(err){$('vBody').innerHTML=`<div class="note err" style="margin:14px">${esc(err.code==='needs_reauth'?'Your Google access has expired. Sign in again to read emails here.':'Couldn\'t open this email here'+(err.message?': '+err.message:'.'))}</div><div class="row" style="margin:0 14px">${webBtn}</div>`}}
+
 $('gmAcct').addEventListener('change',e=>{S.meta.gmailAcct=Number(e.target.value);saveMeta()});
 
 /* ---------- toggle squash + tap pill glide ---------- */
@@ -1303,6 +1333,7 @@ const I_IMG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const I_NOTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';
 const I_MAIL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
 const I_DRIVE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l6 11-4 7H6l-4-7z"/><path d="M8 3l6 11H2M16 3l-8 18M22 14H10"/></svg>';
+const I_LINK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
 const I_ANS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12.5l2.2 2 4.8-5"/></svg>';
 // Saved answers: the same question again shows the saved one at once (word overlap, ignoring small words).
 const QSTOP=new Set('a an the is are was were do does did i my me of to in on for at what whats when where which who how much many can could should would will it its this that and or with from be have has about please tell'.split(' '));
@@ -1330,9 +1361,9 @@ function renderBrain(){if(!B.loaded&&!B.loading)loadBrain();
   if(!B.docs.length){$('bList').innerHTML='<p class="empty" style="margin-top:14px">Add your passport, ID, tenancy, contracts, insurance or payslips, or a quick note. Then ask things like "What\'s my passport number?" or "How much notice do I need to give my landlord?"</p>';return}
   const cats=[...new Set(B.docs.map(d=>d.category||'Other'))].sort((x,y)=>(x==='Saved answers')-(y==='Saved answers')||x.localeCompare(y));
   $('bList').innerHTML=cats.map(c=>`<h2>${esc(c)}</h2><div class="card" style="padding:0 14px">${B.docs.filter(d=>(d.category||'Other')===c).map(d=>{const op=B.open===d.id;
-    return `<div class="bdoc" data-bdoc="${esc(d.id)}" role="button" tabindex="0" aria-expanded="${op}"><span class="bi">${d.kind==='answer'?I_ANS:d.kind==='note'?I_NOTE:d.kind==='image'?I_IMG:I_DOC}</span><span class="bt"><b>${esc(d.title)}</b><small>${esc(d.summary||'')}</small></span>${expChip(d)}</div>
+    return `<div class="bdoc" data-bdoc="${esc(d.id)}" role="button" tabindex="0" aria-expanded="${op}"><span class="bi">${d.kind==='link'?I_LINK:d.kind==='answer'?I_ANS:d.kind==='note'?I_NOTE:d.kind==='image'?I_IMG:I_DOC}</span><span class="bt"><b>${esc(d.title)}</b><small>${esc(d.summary||'')}</small></span>${expChip(d)}</div>
     ${op?`<div class="bdet">${d.kind==='answer'?`<p class="bfull">${esc(d.text||d.summary||'')}</p>${(d.sources||[]).length?`<div class="bsrc">${d.sources.map(srcChip).join('')}</div>`:''}`:`<p style="margin:0">${esc(d.summary||'')}</p>`}${(d.fields||[]).length?`<dl>${d.fields.map(f=>`<dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd>`).join('')}</dl>`:''}
-      <div class="row">${d.file?`<button class="btn alt sm" type="button" data-bview="${esc(d.id)}">View original</button>`:''}<button class="btn alt sm" type="button" data-bdel="${esc(d.id)}">Delete</button><span class="saved">${d.kind==='answer'?'Saved '+esc(ansDate(d)):'Added '+esc(nice(ymd(new Date(d.added))))}</span></div></div>`:''}`}).join('')}</div>`).join('')}
+      <div class="row">${d.link?`<a class="btn alt sm" style="display:inline-flex;align-items:center;text-decoration:none" href="${esc(d.link)}" target="_blank" rel="noopener">Open link</a>`:''}${d.file?`<button class="btn alt sm" type="button" data-bview="${esc(d.id)}">View original</button>`:''}<button class="btn alt sm" type="button" data-bdel="${esc(d.id)}">Delete</button><span class="saved">${d.kind==='answer'?'Saved '+esc(ansDate(d)):'Added '+esc(nice(ymd(new Date(d.added))))}</span></div></div>`:''}`}).join('')}</div>`).join('')}
 function showSaved(d){B.ans={q:d.question||d.title,answer:d.text||d.summary||'',sources:d.sources||[],from:ansDate(d),prev:d.id};render()}
 async function askBrain(q,prev){B.asking=true;B.ans=null;render();
   try{const r=await api('/api/brain',{method:'POST',body:{ask:q}});B.ans={...r,q,prev:prev||null}}catch(err){B.ans={q,answer:aiErr(err,'Couldn\'t answer that'),sources:[],err:true}}B.asking=false;render()}
@@ -1357,10 +1388,12 @@ async function showFile(title,url,name,type,keep){$('vTitle').textContent=title;
     $('vBody').innerHTML=type.startsWith('image/')?`<img src="${vFile.url}" alt="${esc(title)}">`:type==='application/pdf'?`<iframe src="${vFile.url}" title="${esc(title)}"></iframe>`:/^text\//.test(type)?`<pre style="white-space:pre-wrap;padding:14px">${esc(await blob.text())}</pre>`:`<p class="empty" style="padding:20px">This file can't be shown here. Use Share or save to open it in another app.</p>`;
     $('vShare').hidden=!(navigator.canShare&&navigator.canShare({files:[vFile.file]}));if(keep)$('vKeep').hidden=false}
   catch(err){$('vBody').innerHTML=`<div class="note err" style="margin:14px">${esc(NEED[err.code]||err.message)}${keep?.link?` <a href="${esc(keep.link)}" target="_blank" rel="noopener">Open in Google Drive</a>`:''}</div>`}}
-function viewDoc(id){const d=B.docs.find(x=>x.id===id);if(!d?.file)return;showFile(d.title,'/api/brain?id='+encodeURIComponent(id)+'&file=1',d.file.name,d.file.type,null)}
+function viewDoc(id){vKeepFn=null;vDrive=null;const d=B.docs.find(x=>x.id===id);if(!d?.file)return;showFile(d.title,'/api/brain?id='+encodeURIComponent(id)+'&file=1',d.file.name,d.file.type,null)}
 let vDrive=null;
-function viewDrive(s){vDrive=s;showFile(s.name||s.label||'Drive file','/api/brain?drive='+encodeURIComponent(s.id),s.name,s.mime,s)}
-$('vKeep').addEventListener('click',async()=>{const s=vDrive;if(!s)return;const b=$('vKeep');b.disabled=true;b.textContent='Saving…';
+function viewDrive(s){vKeepFn=null;vDrive=s;showFile(s.name||s.label||'Drive file','/api/brain?drive='+encodeURIComponent(s.id),s.name,s.mime,s)}
+$('vKeep').addEventListener('click',async()=>{const b=$('vKeep');
+  if(vKeepFn){const fn=vKeepFn;b.disabled=true;b.textContent='Saving…';try{const d=await fn();B.docs.unshift(d);b.textContent='Saved';render();toast('Saved '+d.title+' to your second brain')}catch(err){b.textContent='Save to brain';b.disabled=false;toast(err.message||'Couldn\'t save it')}return}
+  const s=vDrive;if(!s)return;b.disabled=true;b.textContent='Saving…';
   try{const r=await api('/api/brain',{method:'POST',body:{fromDrive:s.id}});B.docs.unshift(r.doc);b.textContent='Saved';render();toast('Saved '+r.doc.title+' to your second brain')}
   catch(err){b.textContent='Save to brain';toast(aiErr(err,err.message||'Couldn\'t save it'))}b.disabled=false});
 $('vShare').addEventListener('click',()=>{if(vFile)navigator.share({files:[vFile.file],title:$('vTitle').textContent}).catch(()=>{})});
@@ -1372,18 +1405,29 @@ $('bList').addEventListener('click',async e=>{const vw=e.target.closest('[data-b
     try{await api('/api/brain?id='+encodeURIComponent(d.id),{method:'DELETE'});B.docs=B.docs.filter(x=>x.id!==d.id);toast('Deleted '+d.title);render()}catch(err){toast(err.message)}return}
   const r=e.target.closest('[data-bdoc]');if(r){B.open=B.open===r.dataset.bdoc?null:r.dataset.bdoc;render()}});
 $('bList').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-bdoc]')){e.preventDefault();e.target.click()}});
-$('bNoteOpen').addEventListener('click',()=>{$('bNote').hidden=false;$('bNTitle').focus()});
+$('bNoteOpen').addEventListener('click',()=>{$('bNote').hidden=false;$('bLink').hidden=true;$('bNTitle').focus()});
+$('bLinkOpen').addEventListener('click',async()=>{$('bLink').hidden=false;$('bNote').hidden=true;$('bLUrl').focus();
+  try{const t=(await navigator.clipboard?.readText?.())||'';if(/^https?:\/\/\S+$/.test(t.trim())&&!$('bLUrl').value)$('bLUrl').value=t.trim()}catch(e){}});
+$('bLinkX').addEventListener('click',()=>{$('bLink').hidden=true});
+async function saveLink(url){let host='link';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
+  const u={id:uid(),name:/google\.com$/.test(host)?'your Google file':host};B.ups.push(u);render();
+  try{const r=await api('/api/brain',{method:'POST',body:{link:url}});B.docs.unshift(r.doc);B.ups=B.ups.filter(x=>x!==u);B.open=r.doc.id;toast('Added '+r.doc.title)}
+  catch(err){u.err=NEED[err.code]||err.message||'Couldn\'t add it'}render()}
+$('bLink').addEventListener('submit',e=>{e.preventDefault();const v=$('bLUrl').value.trim();if(!/^https?:\/\/\S+$/i.test(v)){toast('Paste a link that starts with https://');return}
+  $('bLUrl').value='';$('bLink').hidden=true;saveLink(v)});
 $('bNoteX').addEventListener('click',()=>{$('bNote').hidden=true});
 $('bNote').addEventListener('submit',async e=>{e.preventDefault();const text=$('bNText').value.trim();if(!text)return;
+  if(/^https?:\/\/\S+$/i.test(text)&&!$('bNTitle').value.trim()){$('bNText').value='';$('bNote').hidden=true;saveLink(text);return}
   try{const r=await api('/api/brain',{method:'POST',body:{note:{title:$('bNTitle').value.trim(),text}}});B.docs.unshift(r.doc);$('bNText').value='';$('bNTitle').value='';$('bNote').hidden=true;toast('Saved to your second brain');render()}catch(err){toast(err.message)}});
 // Photos are shrunk on the phone first (and iPhone HEIC turned into JPEG) so uploads stay small.
 function shrinkDoc(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const m=2200,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);c.toBlob(b=>b?res(b):rej(new Error('Couldn\'t read the photo')),'image/jpeg',.86)};im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('Couldn\'t read the photo'))};im.src=url})}
 const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+const EXT={txt:'text/plain',md:'text/markdown',csv:'text/csv',json:'application/json',html:'text/html',htm:'text/html',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',rtf:'text/rtf',eml:'message/rfc822',ics:'text/calendar',vcf:'text/vcard',xml:'application/xml',pdf:'application/pdf'};
 async function uploadDoc(file){const u={id:uid(),name:file.name||'Document'};B.ups.push(u);render();
   try{let blob=file,type=file.type||'';
     if(type.startsWith('image/')&&(!/^image\/(jpeg|png|webp)$/.test(type)||file.size>1_500_000)){blob=await shrinkDoc(file);type="image/jpeg"}
-    else if(!type&&/\.(txt|md)$/i.test(file.name))type='text/plain';
+    else if(!type||type==='application/octet-stream'){const x=(/\.([a-z0-9]+)$/i.exec(file.name||'')||[])[1]?.toLowerCase();type=EXT[x]||type}
     if(blob.size>3_200_000)throw new Error('Too big (max about 3 MB). For a long PDF, save only the pages you need.');
     const r=await api('/api/brain',{method:'POST',body:{file:{name:file.name,type,data:await b64(blob)}}});
     B.docs.unshift(r.doc);B.ups=B.ups.filter(x=>x!==u);B.open=r.doc.id;toast('Added '+r.doc.title)}
@@ -2151,7 +2195,7 @@ $('cnMake').addEventListener('click',async()=>{if(cn?.connected&&!$('cnMake').da
     $('cnKey').innerHTML=`<div class="note">Your connection code (shown once: copy it now, and paste it in Gym Bro and Daily Clef):<br><code style="word-break:break-all;user-select:all;font-size:12px">${esc(code)}</code><div class="row" style="margin-top:6px"><button class="btn sm" type="button" id="cnCopy">Copy code</button><button class="btn alt sm" type="button" id="cnCopyK">Copy key only</button></div></div>`;
     $('cnCopy').onclick=()=>navigator.clipboard?.writeText(code).then(()=>toast('Connection code copied'));$('cnCopyK').onclick=()=>navigator.clipboard?.writeText(r.token).then(()=>toast('Key copied'));cn=null;loadConnect()}catch(e){toast('Couldn\'t make a key: '+e.message)}});
 $('cnOff').addEventListener('click',async()=>{try{await api('/api/ingest/token',{method:'DELETE'});$('cnKey').innerHTML='';toast('Apps disconnected');cn=null;loadConnect()}catch(e){toast(e.message)}});
-function renderSettings(){$('stMail').hidden=!IOS;$('gmApp').checked=S.meta.gmailApp!==false;$('gmAcct').value=String(S.meta.gmailAcct??1);if(!cn&&!cnBusy)loadConnect();else paintConnect();
+function renderSettings(){$('gmOpen').value=mailMode();$('gmAcctRow').hidden=mailMode()!=='app';$('gmAcct').value=String(S.meta.gmailAcct??1);if(!cn&&!cnBusy)loadConnect();else paintConnect();
   $('stWho').textContent=ME?ME.email:'';
   if(icsFeeds===null&&ME){icsFeeds=[];loadIcs()}
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
