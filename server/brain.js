@@ -10,6 +10,7 @@
 //                                         (Claude may search Gmail and Google Drive while answering)
 // GET  ?drive=ID           -> a Google Drive file's bytes (Google Docs as PDF), to view or share
 // POST {fromDrive:ID}      -> {doc}                  (copies a Drive file into the Second brain)
+// POST {saveAnswer:{question, answer, sources, replace?}} -> {doc}   (kind "answer"; replace = id of an older saved answer)
 // PATCH {id, title?, category?, text?} -> {doc}
 // DELETE ?id=X
 import crypto from "node:crypto";
@@ -45,7 +46,8 @@ const decJSON = (s) => { try { return JSON.parse(dec(s).toString("utf8")); } cat
 const K = (email, part) => userKey(email, part);
 const okId = (id) => typeof id === "string" && /^[a-z0-9]{6,40}$/.test(id);
 const newId = () => Date.now().toString(36) + crypto.randomBytes(5).toString("hex");
-const metaOf = (d) => { const { text, ...m } = d; return { ...m, chars: (text || "").length }; };
+// Saved answers are short, so the list carries their full text (to show them without another request).
+const metaOf = (d) => { if (d.kind === "answer") return { ...d, chars: (d.text || "").length }; const { text, ...m } = d; return { ...m, chars: (text || "").length }; };
 
 async function allDocs(email) {
   const flat = (await redis("HGETALL", K(email, "brain"))) || [];
@@ -106,6 +108,7 @@ async function lifeContext(email) {
 const SYSTEM = `You are the user's private second brain inside their app Murmur. Answer their question from their saved documents and app data below, and, when those don't have it, from their Gmail and Google Drive using your tools.
 - Check the saved documents and app data first. Search Gmail or Drive when the answer isn't there, when the question is about emails, bookings, receipts, orders or messages, or when the user wants a file (for example "pull up my passport").
 - Gmail and Drive are read-only. Keep searches short and targeted; a few tool calls is usually enough. Open a Drive file when you need what's inside it, or when the user asked for that file.
+- <saved_answer> blocks are answers the user saved from earlier questions. When one covers this question, fully or in part, reuse it (you don't need to search again for what it already settles), cite its id as a "doc" source, and mention the date it was saved. If it may be out of date (balances, bookings, anything that changes) or only covers part of the question, check the documents, Gmail or Drive for the rest and say what changed.
 - Be direct and specific: give the exact number, date, amount or clause they need, and say where it came from. If it isn't anywhere, say so plainly and suggest what to add. Never invent details.
 - When you're done, reply with ONLY JSON: {"answer":"...","sources":[{"type":"doc"|"email"|"drive","id":"saved doc id, Gmail thread_id or Drive file id","label":"e.g. 'UK passport', 'Email from Airbnb, 3 Dec', 'Passport scan.pdf (Drive)', 'Journal, 3 Dec'"}]}. List a Drive file the user asked for first, so they can open it.`;
 
@@ -114,7 +117,12 @@ async function ask(email, question) {
   const [docs, life, access] = await Promise.all([allDocs(email), lifeContext(email), googleAccess(email)]);
   let budget = 600_000;
   const docText = docs.map((d) => {
-    const body = `<doc id="${d.id}" title="${d.title}" category="${d.category}" added="${new Date(d.added).toISOString().slice(0, 10)}">\nSummary: ${d.summary || ""}\nKey details: ${(d.fields || []).map((f) => `${f.label}: ${f.value}`).join("; ")}\nDates: ${JSON.stringify(d.dates || {})}\n${(d.text || "").slice(0, Math.max(0, Math.min(30_000, budget)))}\n</doc>`;
+    const day = new Date(d.updated || d.added).toISOString().slice(0, 10);
+    if (d.kind === "answer") {
+      const body = `<saved_answer id="${d.id}" asked="${day}">\nQuestion: ${d.question || d.title}\nAnswer: ${(d.text || "").slice(0, 6000)}\nSources then: ${(d.sources || []).map((x) => x.label).filter(Boolean).join("; ") || "none"}\n</saved_answer>`;
+      budget -= body.length; return body;
+    }
+    const body = `<doc id="${d.id}" title="${d.title}" category="${d.category}" added="${day}">\nSummary: ${d.summary || ""}\nKey details: ${(d.fields || []).map((f) => `${f.label}: ${f.value}`).join("; ")}\nDates: ${JSON.stringify(d.dates || {})}\n${(d.text || "").slice(0, Math.max(0, Math.min(30_000, budget)))}\n</doc>`;
     budget -= body.length; return body;
   }).join("\n");
   const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: env("APP_TIMEZONE", "Europe/London") });
@@ -239,6 +247,28 @@ export default handler(async (req, res) => {
     if (!question) throw httpError(400, "Ask a question");
     if (!anthropicKey()) throw Object.assign(httpError(503, "The AI key isn't set up."), { code: "ai_not_set_up" });
     return res.json(await ask(email, question));
+  }
+
+  if (body.saveAnswer) {
+    const a = body.saveAnswer;
+    const question = String(a.question || "").trim().slice(0, 2000), answer = String(a.answer || "").trim().slice(0, 6000);
+    if (!question || !answer) throw httpError(400, "Nothing to save");
+    const sources = (Array.isArray(a.sources) ? a.sources : []).slice(0, 8).map((x) => {
+      const o = { type: ["doc", "email", "drive", "other"].includes(x?.type) ? x.type : "other", id: x?.id ? String(x.id).slice(0, 120) : null, label: String(x?.label || "").slice(0, 80) };
+      if (o.type === "email" && o.id) o.link = `https://mail.google.com/mail/u/0/#all/${encodeURIComponent(o.id)}`;
+      if (o.type === "drive") { o.name = String(x?.name || "").slice(0, 120); o.mime = x?.mime ? String(x.mime).slice(0, 80) : null; }
+      return o;
+    });
+    let d = null;
+    if (okId(a.replace)) { const raw = await redis("HGET", K(email, "brain"), a.replace); const old = raw && decJSON(raw); if (old?.kind === "answer") d = old; }
+    if (!d) {
+      const count = Number(await redis("HLEN", K(email, "brain"))) || 0;
+      if (count >= MAX_DOCS) throw httpError(400, `You have ${MAX_DOCS} items. Delete some to add more.`);
+      d = { id: newId(), kind: "answer", category: "Saved answers", fields: [], dates: {}, added: Date.now() };
+    } else d.updated = Date.now();
+    Object.assign(d, { title: question.slice(0, 120), question, text: answer, summary: answer.slice(0, 300), sources });
+    await saveDoc(email, d);
+    return res.json({ doc: metaOf(d) });
   }
 
   const count = Number(await redis("HLEN", K(email, "brain"))) || 0;
