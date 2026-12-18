@@ -6,6 +6,7 @@
 // GET  ?id=X&file=1        -> the original file
 // POST {file:{name,type,data(base64)}} -> {doc}      (Claude reads it: title, category, summary, key details, dates, text)
 // POST {note:{title?,text}}            -> {doc}
+// POST {link:"https://…"}              -> {doc}      (Google Docs/Sheets/Slides/Drive links read through Drive; other pages fetched)
 // POST {ask:"question"}                 -> {answer, sources:[{type:"doc"|"email"|"drive", id, label, link?}], need?}
 //                                         (Claude may search Gmail and Google Drive while answering)
 // GET  ?drive=ID           -> a Google Drive file's bytes (Google Docs as PDF), to view or share
@@ -17,12 +18,14 @@ import crypto from "node:crypto";
 import { handler, requireUser, readBody, redis, userKey, httpError, parseJSONText, env } from "./_lib.js";
 import { claude, MODEL, aiError, anthropicKey } from "./ai.js";
 import { TOOLS, runTool, googleAccess, driveFile, MAX_VIEW } from "./_brainsrc.js";
+import { DOCX, readable, parseLink, driveIdFromUrl, fetchPage, htmlText } from "./_brainlink.js";
 
 const MAX_FILE = 3_200_000;          // Vercel accepts ~4.5 MB per request; base64 adds a third.
 const CHUNK = 450_000;               // Upstash accepts up to 1 MB per command.
 const MAX_DOCS = 300;
 const CATS = ["Identity", "Travel", "Home", "Work", "Money", "Health", "Car", "Insurance", "Education", "Family", "Other"];
-const TYPES = { "image/jpeg": "image", "image/png": "image", "image/webp": "image", "image/gif": "image", "application/pdf": "pdf", "text/plain": "text", "text/markdown": "text", "text/csv": "text" };
+const TYPES = { "image/jpeg": "image", "image/png": "image", "image/webp": "image", "image/gif": "image", "application/pdf": "pdf", "text/plain": "text", "text/markdown": "text", "text/x-markdown": "text", "text/csv": "text",
+  "text/html": "text", "application/json": "text", "application/xml": "text", "text/xml": "text", "text/calendar": "text", "text/vcard": "text", "message/rfc822": "text", "text/rtf": "text", "application/rtf": "text", [DOCX]: "word" };
 
 // ---- encryption at rest (AES-256-GCM). The key is derived from SESSION_SECRET, so it never sits in the database.
 const KEY = () => {
@@ -169,16 +172,21 @@ async function ask(email, question) {
 }
 
 // Saves a file (bytes) as a new Second brain document: Claude reads it, then it's stored encrypted.
-async function addFile(email, { name, type, buf }) {
+async function addFile(email, { name, type, buf }, { keepFile = true, link = null, kind = null } = {}) {
   if (!buf.length) throw httpError(400, "The file is empty.");
   if (buf.length > MAX_FILE) throw httpError(413, "That file is too big (max about 3 MB). For a long PDF, save only the pages you need.");
   if (!anthropicKey()) throw Object.assign(httpError(503, "The AI key isn't set up."), { code: "ai_not_set_up" });
   name = String(name || "Document").slice(0, 120);
-  const read = await readWithClaude({ name, type, data: buf.toString("base64") });
+  const rd = readable(type, buf, name);
+  const read = await readWithClaude({ name, type: rd.type, data: rd.buf.toString("base64") });
   const id = newId();
-  const chunks = Math.ceil(buf.length / CHUNK);
-  for (let i = 0; i < chunks; i++) await redis("SET", K(email, `brainf:${id}:${i}`), enc(buf.subarray(i * CHUNK, (i + 1) * CHUNK)));
-  const d = { id, kind: TYPES[type], ...read, file: { name, type, size: buf.length, chunks }, added: Date.now() };
+  let file = null;
+  if (keepFile) {
+    const chunks = Math.ceil(buf.length / CHUNK);
+    for (let i = 0; i < chunks; i++) await redis("SET", K(email, `brainf:${id}:${i}`), enc(buf.subarray(i * CHUNK, (i + 1) * CHUNK)));
+    file = { name, type, size: buf.length, chunks };
+  }
+  const d = { id, kind: kind || TYPES[type], ...read, ...(file ? { file } : {}), ...(link ? { link } : {}), added: Date.now() };
   await saveDoc(email, d);
   return d;
 }
@@ -281,6 +289,27 @@ export default handler(async (req, res) => {
     const d = { id: newId(), kind: "note", title, category: CATS.includes(body.note.category) ? body.note.category : "Other", summary: text.slice(0, 300), fields: [], dates: {}, text, added: Date.now() };
     await saveDoc(email, d);
     return res.json({ doc: metaOf(d) });
+  }
+
+  if (typeof body.link === "string") {
+    if (!anthropicKey()) throw Object.assign(httpError(503, "The AI key isn't set up."), { code: "ai_not_set_up" });
+    const u = parseLink(body.link);
+    const did = driveIdFromUrl(u);
+    if (did) {
+      const f = await driveFile(email, did, { as: "text", max: MAX_FILE });
+      const type = f.type;
+      if (!TYPES[type]) throw httpError(415, "Murmur can't read this kind of Drive file. Open it in Google Drive instead.");
+      const gdoc = /^text\/(plain|csv)$/.test(type) && !/\.(txt|csv)$/i.test(f.name);
+      return res.json({ doc: metaOf(await addFile(email, { ...f, type }, { keepFile: !gdoc, link: f.link || u.href, kind: gdoc ? "link" : null })) });
+    }
+    const pg = await fetchPage(u);
+    if (!TYPES[pg.type]) throw httpError(415, "Murmur can't read that kind of link. Save it as a PDF or photo instead.");
+    if (pg.type === "text/html") {
+      const h = htmlText(pg.buf.toString("utf8"));
+      if (h.text.length < 40) throw httpError(422, "That page has almost no text Murmur can read (it may need a sign-in or run on JavaScript). Paste the text as a note instead.");
+      return res.json({ doc: metaOf(await addFile(email, { name: h.title || u.hostname, type: "text/html", buf: pg.buf }, { keepFile: false, link: pg.url, kind: "link" })) });
+    }
+    return res.json({ doc: metaOf(await addFile(email, { name: pg.name, type: pg.type, buf: pg.buf }, { link: pg.url })) });
   }
 
   if (body.fromDrive) {
