@@ -113,6 +113,9 @@ details summary{cursor:pointer;color:var(--soft);padding:10px 0;min-height:44px}
 .day.now{border-color:var(--band);box-shadow:inset 0 3px 0 var(--band)}
 .day h4{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between}
 .day h4 span{color:var(--soft);font-weight:500}
+.day h4 small{color:var(--soft);font-weight:500;font-size:13px;margin-left:4px}
+.day h4{align-items:baseline;gap:8px}
+.day.past{opacity:.7}
 .mini{display:flex;gap:8px;align-items:flex-start;padding:4px 0;font-size:15px}
 .mini .chk{width:22px;height:22px;margin-top:1px}
 .mini.done span{text-decoration:line-through;color:var(--soft)}
@@ -1028,7 +1031,7 @@ function todoRow(t){
 function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine compact${d?' done':''}" data-rid="${esc(r.id)}" data-day="${day}">
   <button class="chk" data-ract="toggle" aria-label="${d?'Mark not done':'Mark done'}">${d?TICK:''}</button>
   <div class="body"><div class="tline" style="cursor:default"><span class="t">${esc(r.text)}</span><span class="hint-s" title="${esc(daysLabel(r.days))}">Routine</span>${d?'':'<button class="chip" data-ract="skip" type="button" style="font-size:12px;padding:2px 8px">Skip</button>'}</div></div></li>`}
-let editing=false,weekStart=null,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
+let editing=false,weekOff=0,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
 const VIEWS=['today','week','goals','habits','journal','inbox','people','sports','brain','insights','settings'];
 const TITLES={today:'Today',week:'Your week',goals:'Yearly goals',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',brain:'Second brain',insights:'Insights',settings:'Settings'};
 const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
@@ -1101,16 +1104,19 @@ function renderToday(all,open,rt){
   $('doneList').innerHTML=done.slice(0,60).map(todoRow).join('');
 }
 function renderWeek(){
-  const today=todayStr();if(!weekStart)weekStart=mondayOf(today);
+  // Rolling week: today first, then the next 6 days (Prev/Next move by 7).
+  const today=todayStr(),weekStart=addDays(today,7*weekOff);
   const end=addDays(weekStart,6),f={day:'numeric',month:'short'};
-  $('wTitle').textContent=parseYmd(weekStart).toLocaleDateString(undefined,f)+' – '+parseYmd(end).toLocaleDateString(undefined,f);
+  $('wTitle').innerHTML=(weekOff===0?'Today – '+esc(parseYmd(end).toLocaleDateString(undefined,f)):esc(parseYmd(weekStart).toLocaleDateString(undefined,f)+' – '+parseYmd(end).toLocaleDateString(undefined,f)))
+    +(weekOff?'<button class="chip" type="button" id="wToday" style="display:block;margin:4px auto 0;font-size:12px">Back to today</button>':'');
   $('calWeekMsg').innerHTML=cal.state==='error'?`<div class="note err">${cal.msg}</div>`:(cal.state==='off'&&mcp?`<div class="row" style="margin-top:10px"><button class="btn alt sm" type="button" data-cal="1">Add my Google Calendar events</button></div>`:'');
   const todos=[...S.todos.values()];let h='';
   for(let i=0;i<7;i++){const d=addDays(weekStart,i);
     const ts=todos.filter(t=>t.due===d||(t.done&&!t.due&&t.doneAt&&ymd(new Date(t.doneAt))===d)).sort((a,b)=>a.done-b.done);
     const items=calBlock(d,true)+routinesOn(d).map(r=>{const dn=rDone(r,d);return `<div class="mini${dn?' done':''}"><button class="chk${dn?' on':''}" style="border-radius:7px" data-wr="${esc(r.id)}" data-day="${d}" aria-label="${esc(r.text)}">${dn?TICK:''}</button><span>${esc(r.text)}</span></div>`}).join('')
       +ts.map(t=>`<div class="mini${t.done?' done':''}"><button class="chk${t.done?' on':''}" data-wt="${esc(t.id)}" aria-label="${esc(t.text)}">${t.done?TICK:''}</button><span>${esc(t.text)}</span></div>`).join('');
-    h+=`<div class="day${d===today?' now':''}"><h4>${DN[dow(d)]} <span>${parseYmd(d).getDate()}</span></h4>${items||'<div class="saved">Free</div>'}</div>`}
+    const dd=parseYmd(d),wdn=dd.toLocaleDateString(undefined,{weekday:'long'}),rel=d===today?'Today':d===addDays(today,1)?'Tomorrow':d===addDays(today,-1)?'Yesterday':'';
+    h+=`<div class="day${d===today?' now':''}${d<today?' past':''}"><h4><b>${rel?`${rel}<small>${esc(wdn)}</small>`:esc(wdn)}</b><span>${esc(dd.toLocaleDateString(undefined,{day:'numeric',month:'short'}))}</span></h4>${items||'<div class="saved">Free</div>'}</div>`}
   $('days').innerHTML=h;
   $('rDays').innerHTML=[1,2,3,4,5,6,0].map(i=>`<button class="dchip" type="button" data-rd="${i}" aria-pressed="${rFormDays.has(i)}" aria-label="${DN[i]}">${DN[i].slice(0,2)}</button>`).join('');
   const rl=[...S.routines.values()].sort((a,b)=>(a.created||0)-(b.created||0));
@@ -1627,8 +1633,9 @@ $('fPause').addEventListener('click',()=>{if(F){F.run=!F.run;tickF(true)}});
 $('fStop').addEventListener('click',()=>stopFocus(false));
 
 /* ---------- week & routines ---------- */
-$('wPrev').addEventListener('click',()=>{weekStart=addDays(weekStart,-7);render()});
-$('wNext').addEventListener('click',()=>{weekStart=addDays(weekStart,7);render()});
+$('wPrev').addEventListener('click',()=>{weekOff--;render()});
+$('wNext').addEventListener('click',()=>{weekOff++;render()});
+$('wTitle').addEventListener('click',e=>{if(e.target.closest('#wToday')){weekOff=0;render()}});
 $('days').addEventListener('click',e=>{const r=e.target.closest('[data-wr]'),t=e.target.closest('[data-wt]');
   if(r){const u=toggleRoutine(r.dataset.wr,r.dataset.day);if(u)toast('Updated',[u])}
   if(t){const x=S.todos.get(t.dataset.wt);if(x){put('todos',{...x,done:!x.done,doneAt:x.done?null:Date.now()});toast(x.done?'Moved back to your list':'Done: '+x.text,[{kind:'todos',prev:{...x}}])}}});
