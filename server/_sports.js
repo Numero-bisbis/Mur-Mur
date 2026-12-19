@@ -4,11 +4,22 @@ import Anthropic from "@anthropic-ai/sdk";
 import { parseJSONText, getJSON, setJSON, redis } from "./_lib.js";
 import { anthropicKey } from "./ai.js";
 
+// Each team lists every competition it can play in. The first one is its league (shown in the header);
+// the others only show up when ESPN has games for the team in them this season.
+const UEFA = [
+  { slug: "uefa.champions", name: "Champions League", table: true },
+  { slug: "uefa.europa", name: "Europa League", table: true },
+  { slug: "uefa.europa.conf", name: "Conference League", table: true },
+];
 export const TEAMS = [
-  { key: "monaco", name: "AS Monaco", match: /monaco/i, sport: "soccer", league: "fra.1", leagueName: "Ligue 1", kind: "football" },
-  { key: "sociedad", name: "Real Sociedad", match: /real sociedad/i, sport: "soccer", league: "esp.1", leagueName: "LaLiga", kind: "football" },
-  { key: "knicks", name: "New York Knicks", match: /knicks/i, sport: "basketball", league: "nba", leagueName: "NBA", kind: "basketball" },
-  { key: "toulon", name: "RC Toulon", match: /toulon/i, sport: "rugby", league: "270559", leagueName: "Top 14", kind: "rugby" },
+  { key: "monaco", name: "AS Monaco", match: /monaco/i, sport: "soccer", league: "fra.1", leagueName: "Ligue 1", kind: "football",
+    comps: [{ slug: "fra.1", name: "Ligue 1", table: true }, ...UEFA, { slug: "fra.coupe_de_france", name: "Coupe de France" }, { slug: "fra.super_cup", name: "Trophée des Champions" }] },
+  { key: "sociedad", name: "Real Sociedad", match: /real sociedad/i, sport: "soccer", league: "esp.1", leagueName: "LaLiga", kind: "football",
+    comps: [{ slug: "esp.1", name: "LaLiga", table: true }, ...UEFA, { slug: "esp.copa_del_rey", name: "Copa del Rey" }, { slug: "esp.super_cup", name: "Supercopa" }] },
+  { key: "knicks", name: "New York Knicks", match: /knicks/i, sport: "basketball", league: "nba", leagueName: "NBA", kind: "basketball",
+    comps: [{ slug: "nba", name: "NBA", table: true }] },
+  { key: "toulon", name: "RC Toulon", match: /toulon/i, sport: "rugby", league: "270559", leagueName: "Top 14", kind: "rugby",
+    comps: [{ slug: "270559", name: "Top 14", table: true }, { slug: "271937", name: "Champions Cup", table: true }, { slug: "272073", name: "Challenge Cup", table: true }] },
 ];
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
 // ESPN serves standings from two hosts; try the second if the first fails or comes back empty.
@@ -55,71 +66,86 @@ function groupsFrom(standings) {
   return out;
 }
 
+// One competition's table, or null when the team isn't in it (a cup, or a European table it isn't part of).
+async function tableFor(t, comp, team, main) {
+  let groups = [], lastErr = null;
+  for (const host of STANDINGS) {
+    try { groups = groupsFrom(await get(`${host}/${t.sport}/${comp.slug}/standings`)); if (groups.length) break; }
+    catch (e) { lastErr = e; }
+  }
+  if (!groups.length) throw lastErr || new Error("ESPN returned no table");
+  const g = groups.find((gr) => gr.entries.some((e) => String(e.team?.id) === String(team.id))) || (main ? groups[0] : null);
+  if (!g) return null;
+  const rows = g.entries.map((e) => ({
+    id: String(e.team?.id),
+    team: e.team?.shortDisplayName || e.team?.displayName || "",
+    played: stat(e, "gamesPlayed"),
+    w: stat(e, "wins"), d: stat(e, "ties", "draws"), l: stat(e, "losses"),
+    pts: stat(e, "points"),
+    pct: stat(e, "winPercent"),
+    gb: stat(e, "gamesBehind"),
+    diff: stat(e, "pointDifferential", "pointsDiff"),
+    rank: stat(e, "rank", "playoffSeed"),
+  }));
+  if (t.kind === "basketball") rows.sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0));
+  else rows.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.pts ?? 0) - (a.pts ?? 0));
+  rows.forEach((r, i) => (r.pos = i + 1));
+  if (!rows.length) throw new Error("ESPN returned an empty table");
+  const me = rows.find((r) => r.id === String(team.id));
+  // Group names like "League Phase" or "Pool 2" read better after the competition's name.
+  const group = !g.name || g.name === comp.name ? comp.name : /^(pool|group|conference|league phase|eastern|western)/i.test(g.name) && !g.name.includes(comp.name) ? `${comp.name} · ${g.name}` : g.name;
+  return {
+    comp: comp.name, group, rows,
+    position: me?.pos ?? null, points: me?.pts ?? null,
+    record: me ? (t.kind === "basketball" ? `${me.w}-${me.l}` : `${me.w}W ${me.d ?? 0}D ${me.l}L`) : null,
+  };
+}
+
+// Every game the team has in one competition this season (results and fixtures), tagged with its name.
+async function eventsFor(t, comp, team) {
+  const evs = [];
+  const qs = t.sport === "soccer" ? ["", "?fixture=true"] : t.sport === "basketball" ? ["", "?seasontype=3"] : [""];
+  await Promise.all(qs.map(async (q) => {
+    try { const s = await get(`${SITE}/${t.sport}/${comp.slug}/teams/${team.id}/schedule${q}`); evs.push(...(s.events || [])); }
+    catch (e) { console.warn("schedule", t.key, comp.slug, e.message); }
+  }));
+  // Rugby (and sometimes others): the team schedule can list only fixtures, or results without scores.
+  // Fill in from the competition scoreboard for the last ~10 weeks.
+  const hasScored = (list) => list.some((e) => { const c = e.competitions?.[0] || {}; return isDone(e, c) && (c.competitors || []).every((x) => scoreOf(x) != null); });
+  if (t.kind === "rugby" || (evs.length && !hasScored(evs))) {
+    try {
+      const to = new Date(), from = new Date(Date.now() - 70 * 864e5);
+      const sb = await get(`${SITE}/${t.sport}/${comp.slug}/scoreboard?dates=${ymdCompact(from)}-${ymdCompact(to)}&limit=400`);
+      const mine = (sb.events || []).filter((e) => (e.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id)));
+      // Scoreboard copies carry scores, so they replace schedule copies of the same game.
+      const ids = new Set(mine.map((e) => e.id));
+      for (let i = evs.length - 1; i >= 0; i--) if (ids.has(evs[i]?.id)) evs.splice(i, 1);
+      evs.push(...mine);
+    } catch (e) { console.warn("scoreboard", t.key, comp.slug, e.message); }
+  }
+  // Keep only games this team actually plays in (ESPN can return an unrelated list for a competition it isn't in).
+  return evs.filter((e) => (e?.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id))).map((e) => ({ e, comp }));
+}
+
 async function teamData(t) {
   const teams = await get(`${SITE}/${t.sport}/${t.league}/teams`);
   const list = (teams.sports?.[0]?.leagues?.[0]?.teams || []).map((x) => x.team);
   const team = list.find((x) => t.match.test(x.displayName || "") || t.match.test(x.name || ""));
   if (!team) throw new Error("team not found " + t.key);
   const logo = team.logos?.[0]?.href || null;
+  const comps = t.comps || [{ slug: t.league, name: t.leagueName, table: true }];
 
-  // standings
-  let table = [], position = null, groupName = t.leagueName, points = null, record = null, tableError = null;
-  try {
-    let groups = [], lastErr = null;
-    for (const host of STANDINGS) {
-      try { groups = groupsFrom(await get(`${host}/${t.sport}/${t.league}/standings`)); if (groups.length) break; }
-      catch (e) { lastErr = e; }
-    }
-    if (!groups.length) throw lastErr || new Error("ESPN returned no table");
-    const g = groups.find((gr) => gr.entries.some((e) => String(e.team?.id) === String(team.id))) || groups[0];
-    if (g) {
-      groupName = g.name || t.leagueName;
-      const rows = g.entries.map((e) => ({
-        id: String(e.team?.id),
-        team: e.team?.shortDisplayName || e.team?.displayName || "",
-        played: stat(e, "gamesPlayed"),
-        w: stat(e, "wins"), d: stat(e, "ties", "draws"), l: stat(e, "losses"),
-        pts: stat(e, "points"),
-        pct: stat(e, "winPercent"),
-        gb: stat(e, "gamesBehind"),
-        diff: stat(e, "pointDifferential", "pointsDiff"),
-        rank: stat(e, "rank", "playoffSeed"),
-      }));
-      if (t.kind === "basketball") rows.sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0));
-      else rows.sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999) || (b.pts ?? 0) - (a.pts ?? 0));
-      rows.forEach((r, i) => (r.pos = i + 1));
-      table = rows;
-      const me = rows.find((r) => r.id === String(team.id));
-      if (me) { position = me.pos; points = me.pts; record = t.kind === "basketball" ? `${me.w}-${me.l}` : `${me.w}W ${me.d ?? 0}D ${me.l}L`; }
-    }
-    if (!table.length) throw new Error("ESPN returned an empty table");
-  } catch (e) { console.warn("standings", t.key, e.message); tableError = "Couldn't load the table from ESPN (" + String(e.message).replace(/https?:\S+/g, "").trim() + ")."; }
-
-  // schedule: results + fixtures
-  const evs = [];
-  for (const q of t.sport === "soccer" ? ["", "?fixture=true"] : [""]) {
-    try { const s = await get(`${SITE}/${t.sport}/${t.league}/teams/${team.id}/schedule${q}`); evs.push(...(s.events || [])); } catch (e) { console.warn("schedule", t.key, e.message); }
-  }
-  // Rugby (and sometimes others): the team schedule can list only fixtures, or results without scores.
-  // Fill in from the league scoreboard for the last ~10 weeks.
-  const hasScored = (list) => list.some((e) => { const c = e.competitions?.[0] || {}; return isDone(e, c) && (c.competitors || []).every((x) => scoreOf(x) != null); });
-  if (t.kind === "rugby" || !hasScored(evs)) {
-    try {
-      const to = new Date(), from = new Date(Date.now() - 70 * 864e5);
-      const sb = await get(`${SITE}/${t.sport}/${t.league}/scoreboard?dates=${ymdCompact(from)}-${ymdCompact(to)}&limit=400`);
-      const mine = (sb.events || []).filter((e) => (e.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id)));
-      // Scoreboard copies carry scores, so they replace schedule copies of the same game.
-      const ids = new Set(mine.map((e) => e.id));
-      for (let i = evs.length - 1; i >= 0; i--) if (ids.has(evs[i]?.id)) evs.splice(i, 1);
-      evs.push(...mine);
-    } catch (e) { console.warn("scoreboard", t.key, e.message); }
-  }
+  // Games from every competition, fetched side by side. The league goes last, so when ESPN lists a cup
+  // game under the league too, the game keeps the cup's name.
+  const perComp = await Promise.all(comps.map((c) => eventsFor(t, c, team)));
+  const tagged = [];
+  for (let i = perComp.length - 1; i >= 0; i--) tagged.push(...perComp[i]);
   const seen = new Set();
-  const games = evs.filter((e) => e?.id && !seen.has(e.id) && seen.add(e.id)).map((e) => {
+  const games = tagged.filter(({ e }) => e?.id && !seen.has(e.id) && seen.add(e.id)).map(({ e, comp: c }) => {
     const comp = e.competitions?.[0] || {};
     const cs = comp.competitors || [];
-    const us = cs.find((c) => String(c.team?.id) === String(team.id)) || cs[0];
-    const them = cs.find((c) => c !== us) || {};
+    const us = cs.find((x) => String(x.team?.id) === String(team.id)) || cs[0];
+    const them = cs.find((x) => x !== us) || {};
     const done = isDone(e, comp);
     const a = scoreOf(us), b = scoreOf(them);
     let res = null;
@@ -130,18 +156,35 @@ async function teamData(t) {
       opponent: them.team?.shortDisplayName || them.team?.displayName || "TBC",
       opponentLogo: them.team?.logos?.[0]?.href || them.team?.logo || null,
       us: a, them: b, result: res,
-      comp: e.season?.slug || comp.type?.abbreviation || t.leagueName,
+      comp: c.name,
     };
   }).sort((x, y) => Date.parse(x.date) - Date.parse(y.date));
+
+  // A table for the league, and for each other competition the team has games in and that has a table.
+  const active = new Set(games.map((g) => g.comp));
+  const tables = (await Promise.all(comps.map(async (c, i) => {
+    if (!c.table || (i > 0 && !active.has(c.name))) return null;
+    try { return await tableFor(t, c, team, i === 0); }
+    catch (e) {
+      console.warn("standings", t.key, c.slug, e.message);
+      return { comp: c.name, group: c.name, rows: [], error: "Couldn't load the table from ESPN (" + String(e.message).replace(/https?:\S+/g, "").trim() + ")." };
+    }
+  }))).filter(Boolean);
+  const main = tables[0]?.comp === comps[0].name ? tables[0] : null;
+
   const past = games.filter((g) => g.done && g.result);
-  const next = games.find((g) => !g.done && Date.parse(g.date) > Date.now() - 3 * 3600e3) || null;
+  const upcoming = games.filter((g) => !g.done && Date.parse(g.date) > Date.now() - 3 * 3600e3);
   return {
-    key: t.key, name: team.displayName || t.name, logo, league: t.leagueName, group: groupName, kind: t.kind,
-    position, points, record, table, tableError,
+    key: t.key, name: team.displayName || t.name, logo, league: t.leagueName, group: main?.group || t.leagueName, kind: t.kind,
+    position: main?.position ?? null, points: main?.points ?? null, record: main?.record ?? null,
+    table: main?.rows || [], tableError: main ? main.error || null : "Couldn't load the table from ESPN.",
+    tables,
+    comps: [...new Set(comps.map((c) => c.name).filter((n) => active.has(n)))],
     last: past[past.length - 1] || null,
     form: past.slice(-6).map((g) => g.result),
     recent: past.slice(-6).reverse(),
-    next,
+    next: upcoming[0] || null,
+    upcoming: upcoming.slice(0, 4),
   };
 }
 
@@ -161,7 +204,7 @@ function leadErrorText(e) {
 }
 async function leadersFor(t) {
   const client = new Anthropic({ apiKey: anthropicKey(), timeout: 55_000, maxRetries: 1 });
-  const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Search the web for ${t.name}'s statistical leaders this season in ${t.leagueName} (the season in progress): ${LEAD_ASK[t.kind]}.
+  const prompt = `Today is ${new Date().toISOString().slice(0, 10)}. Search the web for ${t.name}'s statistical leaders this season across all competitions (${(t.comps||[]).map((c) => c.name).join(", ") || t.leagueName}; the season in progress): ${LEAD_ASK[t.kind]}.
 Use a reliable stats source (the league's site, ESPN, FBref, Transfermarkt, Basketball-Reference, or similar). Only include figures you found.
 Reply with ONLY this JSON and nothing else: {"scorers":[{"name":"Player Name","value":"..."}],"assists":[{"name":"","value":""}],"source":"site name"}. Use [] for a list you couldn't find.`;
   const messages = [{ role: "user", content: prompt }];
