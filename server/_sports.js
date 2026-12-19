@@ -21,6 +21,8 @@ export const TEAMS = [
   { key: "toulon", name: "RC Toulon", match: /toulon/i, sport: "rugby", league: "270559", leagueName: "Top 14", kind: "rugby",
     comps: [{ slug: "270559", name: "Top 14", table: true }, { slug: "271937", name: "Champions Cup", table: true }, { slug: "272073", name: "Challenge Cup", table: true }] },
 ];
+// Bump when the shape of the saved sports data changes, so old copies are rebuilt.
+export const DATA_V = 2;
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
 // ESPN serves standings from two hosts; try the second if the first fails or comes back empty.
 const STANDINGS = ["https://site.api.espn.com/apis/v2/sports", "https://site.web.api.espn.com/apis/v2/sports"];
@@ -102,7 +104,7 @@ async function tableFor(t, comp, team, main) {
 }
 
 // Every game the team has in one competition this season (results and fixtures), tagged with its name.
-async function eventsFor(t, comp, team) {
+async function eventsFor(t, comp, team, main) {
   const evs = [];
   const qs = t.sport === "soccer" ? ["", "?fixture=true"] : t.sport === "basketball" ? ["", "?seasontype=3"] : [""];
   await Promise.all(qs.map(async (q) => {
@@ -112,9 +114,11 @@ async function eventsFor(t, comp, team) {
   // Rugby (and sometimes others): the team schedule can list only fixtures, or results without scores.
   // Fill in from the competition scoreboard for the last ~10 weeks.
   const hasScored = (list) => list.some((e) => { const c = e.competitions?.[0] || {}; return isDone(e, c) && (c.competitors || []).every((x) => scoreOf(x) != null); });
-  if (t.kind === "rugby" || (evs.length && !hasScored(evs))) {
+  // Cups and European games: ESPN's team schedule can lag by a round or two, so the competition's
+  // scoreboard (last ~6 weeks and next ~10) is always read as well.
+  if (t.kind === "rugby" || !main || (evs.length && !hasScored(evs))) {
     try {
-      const to = new Date(), from = new Date(Date.now() - 70 * 864e5);
+      const to = new Date(Date.now() + (main ? 0 : 75) * 864e5), from = new Date(Date.now() - (main ? 70 : 45) * 864e5);
       const sb = await get(`${SITE}/${t.sport}/${comp.slug}/scoreboard?dates=${ymdCompact(from)}-${ymdCompact(to)}&limit=400`);
       const mine = (sb.events || []).filter((e) => (e.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id)));
       // Scoreboard copies carry scores, so they replace schedule copies of the same game.
@@ -137,7 +141,7 @@ async function teamData(t) {
 
   // Games from every competition, fetched side by side. The league goes last, so when ESPN lists a cup
   // game under the league too, the game keeps the cup's name.
-  const perComp = await Promise.all(comps.map((c) => eventsFor(t, c, team)));
+  const perComp = await Promise.all(comps.map((c, i) => eventsFor(t, c, team, i === 0)));
   const tagged = [];
   for (let i = perComp.length - 1; i >= 0; i--) tagged.push(...perComp[i]);
   const seen = new Set();
@@ -259,7 +263,7 @@ export async function buildSports() {
   }));
   // Re-read so top players saved meanwhile aren't lost.
   const latest = (await getJSON("sports:latest", null)) || prev || {};
-  const out = { ...latest, updatedAt: Date.now(), teams };
+  const out = { ...latest, v: DATA_V, updatedAt: Date.now(), teams };
   await setJSON("sports:latest", out);
   return out;
 }
