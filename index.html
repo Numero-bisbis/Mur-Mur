@@ -247,6 +247,7 @@ ul.list>.todo:last-child{border-bottom:0}
 .gm .gt{flex:1;min-width:140px}
 .res{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:#8e8e93}
 .res.W{background:#34c759}.res.L{background:#ff3b30}
+.ctag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:var(--fill);color:var(--soft);font-size:11px;font-weight:600;vertical-align:1px;white-space:nowrap}
 .team details summary{color:var(--tint);font-weight:600;padding:10px 0 4px}
 .team h4{margin:12px 0 4px;font-size:13px;color:var(--soft)}
 .ldrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 16px}
@@ -821,7 +822,7 @@ nav.glided a[aria-current=page]::before{display:none}
     <div class="row first" style="justify-content:space-between"><span class="saved" id="spMeta"></span><button class="btn alt sm" type="button" id="spRefresh">Refresh</button></div>
     <div id="spErr"></div>
     <div id="spTeams"></div>
-    <p class="hint">Scores, tables and fixtures come from ESPN's public data. Top players are looked up on the web once a day.</p>
+    <p class="hint">Scores, tables and fixtures for every competition (league, cups and Europe) come from ESPN's public data. Top players are looked up on the web once a day.</p>
   </section>
 
   <section id="v-settings" hidden>
@@ -2163,21 +2164,29 @@ function renderSports(){
     const form=t.form||[];const wins=form.filter(r=>r==='W').length;
     const dots=form.map(r=>`<i class="fd ${r}" title="${r==='W'?'Win':r==='L'?'Loss':'Draw'}">${r}</i>`).join('');
     const L=t.last,N=t.next;
-    const last=L?`<div class="gm"><span class="lbl">Last</span><span class="res ${L.result}">${L.result}</span><span class="gt">${L.us!=null&&L.them!=null?esc(L.us)+'–'+esc(L.them)+' ':''}${L.home?'vs':'at'} ${esc(L.opponent)}</span><span class="saved">${esc(fmtDay(L.date))}</span></div>`:'';
-    const next=N?`<div class="gm"><span class="lbl">Next</span>${img(N.opponentLogo,'olog')}<span class="gt">${N.home?'vs':'at'} ${esc(N.opponent)}</span><span class="saved">${esc(fmtWhen(N.date))}</span></div>`:'<div class="gm"><span class="lbl">Next</span><span class="saved">No fixture scheduled yet</span></div>';
+    // A small competition tag, left out for league games when the team plays nothing else.
+    const multi=(t.comps||[]).length>1;const ct=g=>g&&g.comp&&(multi||g.comp!==t.league)?`<span class="ctag">${esc(g.comp)}</span>`:'';
+    const last=L?`<div class="gm"><span class="lbl">Last</span><span class="res ${L.result}">${L.result}</span><span class="gt">${L.us!=null&&L.them!=null?esc(L.us)+'–'+esc(L.them)+' ':''}${L.home?'vs':'at'} ${esc(L.opponent)}${ct(L)}</span><span class="saved">${esc(fmtDay(L.date))}</span></div>`:'';
+    const next=N?`<div class="gm"><span class="lbl">Next</span>${img(N.opponentLogo,'olog')}<span class="gt">${N.home?'vs':'at'} ${esc(N.opponent)}${ct(N)}</span><span class="saved">${esc(fmtWhen(N.date))}</span></div>`:'<div class="gm"><span class="lbl">Next</span><span class="saved">No fixture scheduled yet</span></div>';
     const cols=basket?[['W','w'],['L','l'],['PCT','pct'],['GB','gb']]:[['P','played'],['W','w'],['D','d'],['L','l'],['Pts','pts']];
     const fmt=(k,v)=>v==null?'':k==='pct'?Number(v).toFixed(3).replace(/^0/,''):esc(v);
-    const table=(t.table||[]).length?`<table class="tbl"><thead><tr><th>#</th><th class="tn">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${t.table.map(r=>`<tr class="${r.pos===t.position?'me':''}"><td>${r.pos}</td><td class="tn">${esc(r.team)}</td>${cols.map(c=>`<td>${fmt(c[1],r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="empty">${esc(t.tableError||'Table not available.')}</p>`;
+    // One table per competition (league, European table, cup pools). Older saved data only has the league table.
+    const tbls=(t.tables&&t.tables.length)?t.tables:[{comp:t.league,group:t.group||t.league,rows:t.table||[],position:t.position,error:t.tableError}];
+    const tblHtml=x=>(x.rows||[]).length?`<table class="tbl"><thead><tr><th>#</th><th class="tn">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${x.rows.map(r=>`<tr class="${x.position&&r.pos===x.position?'me':''}"><td>${r.pos}</td><td class="tn">${esc(r.team)}</td>${cols.map(c=>`<td>${fmt(c[1],r[c[1]])}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<p class="empty">${esc(x.error||'Table not available.')}</p>`;
+    const tables=tbls.map(x=>`<h4>${esc(x.group||x.comp)}${x.position&&x!==tbls[0]?` <span class="saved">· ${ord(x.position)}</span>`:''}</h4><div class="scroll">${tblHtml(x)}</div>`).join('');
+    const withTable=new Set(tbls.map(x=>x.comp));const cups=(t.comps||[]).filter(c=>!withTable.has(c));
+    const soon=(t.upcoming||[]).slice(1);
+    const coming=soon.length?`<h4>Coming up</h4>${soon.map(g=>`<div class="gm">${img(g.opponentLogo,'olog')}<span class="gt">${g.home?'vs':'at'} ${esc(g.opponent)}${ct(g)}</span><span class="saved">${esc(fmtWhen(g.date))}</span></div>`).join('')}`:'';
     const ld=(SP.leaders||{})[t.key]||{};const ldErr=(SP.leadersErrors||{})[t.key]||SP.leadersError;
     const L1=basket?'Points':rugby?'Points':'Goals',L2=basket?'Assists':rugby?'Tries':'Assists';
     const star=(label,a)=>{const p=(a||[])[0];return `<div class="tp"><span class="tpl">${label}</span>${p?`<b>${esc(p.name)}</b><span class="tpv">${esc(p.value)}</span>`:`<span class="saved">${ldLoading?'Looking up…':'–'}</span>`}</div>`};
     const top=`<div class="tps">${star(L1,ld.scorers)}${star(L2,ld.assists)}</div>${!ld.scorers?.length&&!ld.assists?.length&&!ldLoading&&ldErr?`<p class="saved tperr">${esc(ldErr)}</p>`:''}`;
     const lst=(title,a)=>`<div><h4>${title}</h4>${(a||[]).length?`<ol class="ldr">${a.slice(0,3).map(p=>`<li><span>${esc(p.name)}</span><b>${esc(p.value)}</b></li>`).join('')}</ol>`:`<p class="saved">${ldLoading?'Looking up…':'Not available yet'}</p>`}</div>`;
     const leaders=`<div class="ldrs">${lst(basket?'Points per game':rugby?'Top points':'Top scorers',ld.scorers)}${lst(basket?'Assists per game':rugby?'Top try scorers':'Top assists',ld.assists)}</div>${ld.source?`<p class="saved" style="margin:4px 0 0">Source: ${esc(ld.source)}</p>`:''}`;
-    const recent=(t.recent||[]).length?`<h4>Recent results</h4>${t.recent.map(g=>`<div class="gm"><span class="res ${g.result}">${g.result}</span><span class="gt">${g.us!=null&&g.them!=null?esc(g.us)+'–'+esc(g.them)+' ':''}${g.home?'vs':'at'} ${esc(g.opponent)}</span><span class="saved">${esc(fmtDay(g.date))}</span></div>`).join('')}`:'';
+    const recent=(t.recent||[]).length?`<h4>Recent results</h4>${t.recent.map(g=>`<div class="gm"><span class="res ${g.result}">${g.result}</span><span class="gt">${g.us!=null&&g.them!=null?esc(g.us)+'–'+esc(g.them)+' ':''}${g.home?'vs':'at'} ${esc(g.opponent)}${ct(g)}</span><span class="saved">${esc(fmtDay(g.date))}</span></div>`).join('')}`:'';
     return `<div class="card team"><div class="th">${img(t.logo,'tlogo')}<div style="flex:1;min-width:0"><b class="tname">${esc(t.name)}</b><div class="saved">${sub}${t.stale?' · not refreshed today':''}</div></div>${t.position?`<div class="pos"><small>#</small>${t.position}</div>`:''}</div>
       <div class="form">${dots||'<span class="saved">No results yet</span>'}${form.length?`<span class="saved fsum">${wins} of last ${form.length} won</span>`:''}</div>${last}${next}${top}
-      <details data-k="${esc(t.key)}"${open.has(t.key)?' open':''}><summary>Full table and top players</summary>${leaders}${recent}<h4>${esc(t.group||t.league)}</h4><div class="scroll">${table}</div></details></div>`}).join('');
+      <details data-k="${esc(t.key)}"${open.has(t.key)?' open':''}><summary>${tbls.length>1?'Tables':'Full table'}, fixtures and top players</summary>${multi?`<p class="saved" style="margin:4px 0 0">Playing in ${esc(t.comps.join(', '))}${cups.length?` (${esc(cups.join(', '))}: knockout, no table)`:''}</p>`:''}${coming}${recent}${tables}${leaders}</details></div>`}).join('');
 }
 
 /* ---------- settings ---------- */
