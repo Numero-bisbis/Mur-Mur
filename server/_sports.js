@@ -7,9 +7,9 @@ import { anthropicKey } from "./ai.js";
 // Each team lists every competition it can play in. The first one is its league (shown in the header);
 // the others only show up when ESPN has games for the team in them this season.
 const UEFA = [
-  { slug: "uefa.champions", name: "Champions League", table: true },
-  { slug: "uefa.europa", name: "Europa League", table: true },
-  { slug: "uefa.europa.conf", name: "Conference League", table: true },
+  { slug: "uefa.champions", name: "Champions League", table: true, days: [2, 3, 4] },
+  { slug: "uefa.europa", name: "Europa League", table: true, days: [2, 3, 4] },
+  { slug: "uefa.europa.conf", name: "Conference League", table: true, days: [2, 3, 4] },
 ];
 export const TEAMS = [
   { key: "monaco", name: "AS Monaco", match: /monaco/i, sport: "soccer", league: "fra.1", leagueName: "Ligue 1", kind: "football",
@@ -19,18 +19,25 @@ export const TEAMS = [
   { key: "knicks", name: "New York Knicks", match: /knicks/i, sport: "basketball", league: "nba", leagueName: "NBA", kind: "basketball",
     comps: [{ slug: "nba", name: "NBA", table: true }] },
   { key: "toulon", name: "RC Toulon", match: /toulon/i, sport: "rugby", league: "270559", leagueName: "Top 14", kind: "rugby",
-    comps: [{ slug: "270559", name: "Top 14", table: true }, { slug: "271937", name: "Champions Cup", table: true }, { slug: "272073", name: "Challenge Cup", table: true }] },
+    comps: [{ slug: "270559", name: "Top 14", table: true, days: [0, 5, 6] }, { slug: "271937", name: "Champions Cup", table: true, days: [0, 5, 6] }, { slug: "272073", name: "Challenge Cup", table: true, days: [0, 4, 5, 6] }] },
 ];
 // Bump when the shape of the saved sports data changes, so old copies are rebuilt.
-export const DATA_V = 2;
+export const DATA_V = 3;
 const SITE = "https://site.api.espn.com/apis/site/v2/sports";
 // ESPN serves standings from two hosts; try the second if the first fails or comes back empty.
 const STANDINGS = ["https://site.api.espn.com/apis/v2/sports", "https://site.web.api.espn.com/apis/v2/sports"];
 
+// At most 12 ESPN calls at once, so a full rebuild (a few hundred small calls) doesn't get throttled.
+let inFlight = 0;
+const waiting = [];
 async function get(url) {
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Murmur personal app)", Accept: "application/json" } });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return r.json();
+  if (inFlight >= 12) await new Promise((r) => waiting.push(r));
+  inFlight++;
+  try {
+    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Murmur personal app)", Accept: "application/json" }, signal: AbortSignal.timeout(12_000) });
+    if (!r.ok) throw new Error(`${r.status} ${url}`);
+    return await r.json();
+  } finally { inFlight--; waiting.shift()?.(); }
 }
 const stat = (entry, ...names) => {
   for (const n of names) {
@@ -114,18 +121,31 @@ async function eventsFor(t, comp, team, main) {
   // Rugby (and sometimes others): the team schedule can list only fixtures, or results without scores.
   // Fill in from the competition scoreboard for the last ~10 weeks.
   const hasScored = (list) => list.some((e) => { const c = e.competitions?.[0] || {}; return isDone(e, c) && (c.competitors || []).every((x) => scoreOf(x) != null); });
-  // Cups and European games: ESPN's team schedule can lag by a round or two, so the competition's
-  // scoreboard (last ~6 weeks and next ~10) is always read as well.
+  // ESPN's team schedule can lag a round or two behind (Monaco's Conference League list stopped weeks
+  // before its last game), and rugby schedules lack scores. So also read the competition's scoreboard:
+  // its latest round, plus each recent match day. ESPN rejects date ranges here, so it's one day per call.
   if (t.kind === "rugby" || !main || (evs.length && !hasScored(evs))) {
-    try {
-      const to = new Date(Date.now() + (main ? 0 : 75) * 864e5), from = new Date(Date.now() - (main ? 70 : 45) * 864e5);
-      const sb = await get(`${SITE}/${t.sport}/${comp.slug}/scoreboard?dates=${ymdCompact(from)}-${ymdCompact(to)}&limit=400`);
-      const mine = (sb.events || []).filter((e) => (e.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id)));
-      // Scoreboard copies carry scores, so they replace schedule copies of the same game.
-      const ids = new Set(mine.map((e) => e.id));
-      for (let i = evs.length - 1; i >= 0; i--) if (ids.has(evs[i]?.id)) evs.splice(i, 1);
-      evs.push(...mine);
-    } catch (e) { console.warn("scoreboard", t.key, comp.slug, e.message); }
+    const isMine = (e) => (e.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id));
+    const lastScored = Math.max(0, ...evs.filter((e) => { const c = e.competitions?.[0] || {}; return isDone(e, c) && (c.competitors || []).every((x) => scoreOf(x) != null); }).map((e) => Date.parse(e.date) || 0));
+    const urls = [`${SITE}/${t.sport}/${comp.slug}/scoreboard`];
+    // Day by day back from today: to just after the last scored game we have, at most 35 days
+    // (70 for rugby, whose schedules have no scores at all). Skip days a competition never plays on.
+    const back = t.kind === "rugby" ? 70 : comp.days ? 35 : 21;
+    const days = comp.days || null;
+    if (evs.length || t.kind === "rugby" || main) {
+      for (let i = 0; i <= back && urls.length < 32; i++) {
+        const d = new Date(Date.now() - i * 864e5);
+        if (d.getTime() < lastScored - 864e5) break;
+        if (days && !days.includes(d.getUTCDay())) continue;
+        urls.push(`${SITE}/${t.sport}/${comp.slug}/scoreboard?dates=${ymdCompact(d)}`);
+      }
+    }
+    const boards = await Promise.all(urls.map((u) => get(u).catch((e) => { console.warn("scoreboard", t.key, comp.slug, e.message); return null; })));
+    const mine = boards.flatMap((sb) => (sb?.events || []).filter(isMine));
+    // Scoreboard copies carry scores, so they replace schedule copies of the same game.
+    const ids = new Set(mine.map((e) => e.id));
+    for (let i = evs.length - 1; i >= 0; i--) if (ids.has(evs[i]?.id)) evs.splice(i, 1);
+    evs.push(...mine);
   }
   // Keep only games this team actually plays in (ESPN can return an unrelated list for a competition it isn't in).
   return evs.filter((e) => (e?.competitions?.[0]?.competitors || []).some((c) => String(c.team?.id) === String(team.id))).map((e) => ({ e, comp }));
