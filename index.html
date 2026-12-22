@@ -360,7 +360,6 @@ nav a{background:transparent;box-shadow:none;color:light-dark(rgb(0 0 0/.45),rgb
 nav a:hover{background:light-dark(rgb(0 0 0/.04),rgb(255 255 255/.06));color:light-dark(rgb(0 0 0/.7),rgb(255 255 255/.8))}
 nav a[aria-current=page]{background:light-dark(rgb(0 0 0/.05),rgb(255 255 255/.08));box-shadow:none;color:var(--tint)}
 /* ===== Journal: one calm notebook page ===== */
-body[data-view=journal] .bar{display:none}
 .jpage{background:var(--card);border-radius:16px;box-shadow:0 1px 2px light-dark(rgb(0 0 0/.06),rgb(0 0 0/.4)),0 8px 24px light-dark(rgb(0 0 0/.05),rgb(0 0 0/.3));padding:14px 16px 10px;margin-top:4px}
 .jhead{display:flex;align-items:center;gap:6px}
 .jdate{flex:1;text-align:center;line-height:1.2}
@@ -414,14 +413,14 @@ body[data-view=journal] .bar{display:none}
 :root{--railw:64px}@media(max-width:520px){:root{--railw:54px}}
 html.railoff{--rw:0px}
 nav{transition:transform .32s cubic-bezier(.3,.8,.3,1)}
-body{transition:padding-left .32s cubic-bezier(.3,.8,.3,1)}
+#page{transition:padding-left .32s cubic-bezier(.3,.8,.3,1)}
 .bar{transition:left .32s cubic-bezier(.3,.8,.3,1)}
 html.railoff nav{width:var(--railw);transform:translateX(calc(-100% - var(--sal) - 4px))}
 html.railoff nav a,html.railoff nav a[aria-current=page]{width:calc(var(--railw) - 12px)}
 #railTab{position:fixed;left:var(--sal);top:50%;width:18px;height:64px;margin-top:-32px;padding:0;border:0;background:transparent;z-index:7;display:none}
 #railTab::before{content:"";position:absolute;left:3px;top:12px;bottom:12px;width:4px;border-radius:2px;background:light-dark(rgb(0 0 0/.18),rgb(255 255 255/.22))}
 html.railoff #railTab{display:block}
-@media(prefers-reduced-motion:reduce){nav,body,.bar{transition:none}}
+@media(prefers-reduced-motion:reduce){nav,#page,.bar{transition:none}}
 .sugg .rcv{font-size:12px;font-weight:600;color:var(--soft);letter-spacing:.01em;margin-bottom:3px}
 /* ===== Yearly goals ===== */
 .gyear{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 4px}
@@ -666,6 +665,18 @@ nav.glided a[aria-current=page]::before{display:none}
 .bup{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:8px;margin-top:8px}
 .bup i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--tint);animation:spin .8s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* ===== App frame: only #page scrolls, never the document, so iOS can't drag the fixed bars along with it ===== */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{padding:0}
+#page{position:fixed;inset:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 0 calc(40px + var(--sab)) calc(var(--rw) + var(--sal))}
+body[data-bar] #page{padding-bottom:calc(116px + var(--sab))}
+/* The voice and typing bar only shows on tabs it can act on (BAR_VIEWS). Elsewhere, what floats above it moves down. */
+body:not([data-bar]) .bar{display:none}
+body:not([data-bar]) .focus{bottom:calc(16px + var(--sab))}
+body:not([data-bar]) .toast{bottom:calc(20px + var(--sab))}
+body.focusing:not([data-bar]) .toast{bottom:calc(96px + var(--sab))}
+/* iOS zooms the page into any field smaller than 16px, and a zoomed page lets the bars drift. */
+@media(pointer:coarse){input,select,textarea{font-size:max(16px,1em)!important}}
 </style>
 </head>
 <body>
@@ -686,6 +697,7 @@ nav.glided a[aria-current=page]::before{display:none}
   <a href="#settings" data-v="settings" aria-label="Settings" class="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="tip">Settings</span></a>
 </nav>
 
+<div id="page">
 <header><div class="wrap">
   <div class="top"><h1 id="hTitle">Today</h1><div class="date" id="today"></div></div>
   <div class="stats">
@@ -888,6 +900,7 @@ nav.glided a[aria-current=page]::before{display:none}
     <div class="row hint" id="moodKey"></div>
   </section>
 </main>
+</div>
 
 <div class="focus" id="focus" hidden><span class="clock" id="fClock">25:00</span><span class="ft" id="fText"></span><button id="fPause" type="button">Pause</button><button id="fStop" type="button">Stop</button></div>
 
@@ -1034,11 +1047,14 @@ function routineRow(r,day){const d=rDone(r,day);return `<li class="todo routine 
 let editing=false,weekOff=0,rFormDays=new Set([1,2,3,4,5]),promptOffset=0;
 const VIEWS=['today','week','goals','habits','journal','inbox','people','sports','brain','insights','settings'];
 const TITLES={today:'Today',week:'Your week',goals:'Yearly goals',habits:'Habits',journal:'Journal',inbox:'Email to-dos',people:'Relationships',sports:'Sports',brain:'Second brain',insights:'Insights',settings:'Settings'};
+// Tabs where the voice and typing bar has something to act on: to-dos, routines, habits and people.
+const BAR_VIEWS=['today','week','habits','people'];
 const view=()=>VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'today';
 function render(){
   const today=todayStr(),v=view();
   $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
   $('hTitle').textContent=TITLES[v];document.body.dataset.view=v;
+  const bar=BAR_VIEWS.includes(v);document.body.toggleAttribute('data-bar',bar);if(!bar&&dictTarget==='cmd')dict.stop().catch(()=>{});
   for(const n of VIEWS)$('v-'+n).hidden=n!==v;
   document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   const all=[...S.todos.values()],open=all.filter(t=>!t.done),rt=routinesOn(today);
@@ -1072,8 +1088,10 @@ function renderToday(all,open,rt){
   const p=S.meta.plan;
   const showPlan=p&&p.date===today&&p.summary&&!p.hidden&&open.length>0;
   $('planOut').innerHTML=showPlan?`<details class="card plan"${p.collapsed?'':' open'}><summary><b>Your game plan</b><button class="x" type="button" data-plan="hide" aria-label="Hide today's plan">×</button></summary><p style="margin:6px 0 0">${esc(p.summary)}</p></details>`:'';
-  const bw=upcomingBirthdays(7);
-  $('bdays').innerHTML=bw.length?`<div class="card plan"><b>Birthdays this week</b>${bw.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))} <button class="chip mail" type="button" data-bwish="${esc(b.id)}">Write a wish</button></div>`).join('')}</div>`:'';
+  // Weeks run Monday to Sunday. The next 7 days are always shown, under the week they really fall in.
+  const bw=upcomingBirthdays(7),toSun=(7-dow(today))%7;
+  const bdGroup=(title,l)=>l.length?`<b>${title}</b>${l.map(b=>`<div>${esc(b.name)}: ${esc(b.days===0?'today':nice(b.date))} <button class="chip mail" type="button" data-bwish="${esc(b.id)}">Write a wish</button></div>`).join('')}`:'';
+  $('bdays').innerHTML=bw.length?`<div class="card plan">${bdGroup('Birthdays this week',bw.filter(b=>b.days<=toSun))}${bdGroup('Birthdays next week',bw.filter(b=>b.days>toSun))}</div>`:'';
   if(editing||swiping)return;
   // One timeline: all-day events, past events (faded), Now with what to do, then what's later today.
   const evs=cal.state==='on'?(cal.byDay.get(today)||[]):[];
@@ -1186,7 +1204,7 @@ function renderInsights(){
 }
 function banner(html,err){$('banner').innerHTML=html?`<div class="note${err?' err':''}">${html}</div>`:''}
 function showErr(m){banner(esc(m),true)}
-addEventListener('hashchange',()=>{$('jOut').dataset.keep='';render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{$('jOut').dataset.keep='';render();$('page').scrollTo(0,0)});
 
 /* ---------- habits ---------- */
 // A habit: {id,name,key,days:[0-6],target,unit,created,archived,log:{YYYY-MM-DD:{s:'done'|'skip'|'miss',v?}}}
@@ -1686,7 +1704,7 @@ $('jText').addEventListener('input',()=>{jDirty=true;jGrow();jStatus();clearTime
 $('jText').addEventListener('blur',()=>{if(jDirty)saveJournal()});
 addEventListener('pagehide',()=>{if(jDirty)saveJournal()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&jDirty)saveJournal()});
-function jGo(day){if(jDirty)saveJournal();const t=todayStr();jDay=!day||day>=t?null:day;jSavedAt=0;delete $('jOut').dataset.keep;$('jOut').innerHTML='';$('jText').value=S.journal.get(jD())?.text||'';render();jGrow();scrollTo({top:0,behavior:'smooth'})}
+function jGo(day){if(jDirty)saveJournal();const t=todayStr();jDay=!day||day>=t?null:day;jSavedAt=0;delete $('jOut').dataset.keep;$('jOut').innerHTML='';$('jText').value=S.journal.get(jD())?.text||'';render();jGrow();$('page').scrollTo({top:0,behavior:'smooth'})}
 $('jPrev').addEventListener('click',()=>jGo(addDays(jD(),-1)));
 $('jNext').addEventListener('click',()=>jGo(addDays(jD(),1)));
 $('moods').addEventListener('click',e=>{const b=e.target.closest('[data-mood]');if(!b)return;if(jDirty)saveJournal();const d=jD();const cur=S.journal.get(d)||{id:d,text:$('jText').value};put('journal',{...cur,id:d,mood:cur.mood===b.dataset.mood?null:b.dataset.mood,updated:Date.now()})});
@@ -1714,6 +1732,11 @@ Entry (${d}): ${JSON.stringify(text)}
 Recent entries: ${JSON.stringify(recent)}`,{modelTier:'default'});
   const refl={text:String(r?.text||'').slice(0,700),question:String(r?.question||'').slice(0,240)};
   const cur=S.journal.get(d)||{id:d,text};delete $('jOut').dataset.keep;put('journal',{...cur,reflection:refl,updated:Date.now()});$('jOut').innerHTML=reflHtml(refl)}));
+
+/* ---------- iOS can leave the whole screen shifted up after the keyboard closes: put it back ---------- */
+{const typing=()=>document.activeElement?.matches('input,textarea,select,[contenteditable]');
+  const settle=()=>setTimeout(()=>{if(!typing()&&(window.scrollY||window.visualViewport?.offsetTop))window.scrollTo(0,0)},120);
+  document.addEventListener('focusout',settle);window.visualViewport?.addEventListener('resize',settle)}
 
 /* ---------- side bar: swipe left to hide, swipe right to show; the choice is remembered ---------- */
 {const root=document.documentElement;const KEY='mm_railoff';
